@@ -1,0 +1,15 @@
+
+// Importa el módulo para construir rutas de archivos
+const path = require('path');
+
+// Configura las rutas que utilizará Sequelize CLI
+module.exports = {
+    // Archivo con los parámetros de conexión para las migraciones
+    'config': path.resolve(__dirname, 'src/config/config.js'),
+
+    // Carpeta donde se guardarán las migraciones
+    'migrations-path': path.resolve(__dirname, '../database/migrations'),
+
+    // Carpeta donde se guardarán los seeders
+    'seeders-path': path.resolve(__dirname, '../database/seeders')
+};
