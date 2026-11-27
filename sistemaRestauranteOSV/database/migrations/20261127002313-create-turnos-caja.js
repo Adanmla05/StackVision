@@ -36,6 +36,10 @@ module.exports = {
           CONSTRAINT [CK_turnos_caja_estado]
             CHECK ([estado] IN ('ABIERTO', 'CERRADO'))
         );
+
+        CREATE UNIQUE INDEX [UQ_turnos_caja_caja_abierta]
+          ON [turnos_caja] ([caja_id])
+          WHERE [estado] = 'ABIERTO';
       `, { transaction });
     });
   },

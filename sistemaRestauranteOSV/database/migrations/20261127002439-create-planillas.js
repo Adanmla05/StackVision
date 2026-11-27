@@ -20,6 +20,9 @@ module.exports = {
           CONSTRAINT [PK_planillas]
             PRIMARY KEY ([id]),
 
+          CONSTRAINT [UQ_planillas_sucursal_periodo]
+            UNIQUE ([sucursal_id], [fecha_inicio], [fecha_fin]),
+
           CONSTRAINT [FK_planillas_sucursales]
             FOREIGN KEY ([sucursal_id])
             REFERENCES [sucursales]([id]),

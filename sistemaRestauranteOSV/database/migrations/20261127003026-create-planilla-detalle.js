@@ -24,6 +24,9 @@ module.exports = {
           CONSTRAINT [PK_planilla_detalle]
             PRIMARY KEY ([id]),
 
+          CONSTRAINT [UQ_planilla_detalle_planilla_empleado]
+            UNIQUE ([planilla_id], [empleado_id]),
+
           CONSTRAINT [FK_planilla_detalle_planillas]
             FOREIGN KEY ([planilla_id])
             REFERENCES [planillas]([id]),
