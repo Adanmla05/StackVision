@@ -30,7 +30,10 @@ module.exports = {
             REFERENCES [tipos_documento]([id]),
 
           CONSTRAINT [CK_correlativos_ultimo_numero]
-            CHECK ([ultimo_numero] >= 0)
+            CHECK ([ultimo_numero] >= 0),
+
+          CONSTRAINT [UQ_correlativos_sucursal_tipo_serie]
+            UNIQUE ([sucursal_id], [tipo_documento_id], [serie])
         );
       `, { transaction });
     });

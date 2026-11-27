@@ -4,33 +4,17 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
 
-    // Define las instrucciones para crear la tabla
-    async up(queryInterface, Sequelize) {
+    async up(queryInterface) {
+        await queryInterface.sequelize.query(`
+    CREATE TABLE [roles] (
+      [id] INT IDENTITY(1,1) NOT NULL,
+      [nombre] VARCHAR(50) NOT NULL,
+      [descripcion] VARCHAR(200) NULL,
 
-        // Crea la tabla roles en SQL Server
-        await queryInterface.createTable('roles', {
-
-            // Identificador único del rol
-            id: {
-                type: Sequelize.INTEGER,
-                allowNull: false,
-                autoIncrement: true,
-                primaryKey: true
-            },
-
-            // Nombre del rol (único y obligatorio)
-            nombre: {
-                type: Sequelize.STRING(50),
-                allowNull: false,
-                unique: true
-            },
-
-            // Descripción del alcance del rol (opcional)
-            descripcion: {
-                type: Sequelize.STRING(200),
-                allowNull: true
-            }
-        });
+      CONSTRAINT [PK_roles] PRIMARY KEY ([id]),
+      CONSTRAINT [UQ_roles_nombre] UNIQUE ([nombre])
+    );
+  `);
     },
 
     // Define cómo revertir la migración
