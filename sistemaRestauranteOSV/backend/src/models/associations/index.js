@@ -3,8 +3,9 @@
 
 module.exports = (models) => {
 
-    require('./rrhh.associations')(models);
-    require('./inventario.associations')(models);
-    require('./compras.associations')(models);
-    require('./ventas.associations')(models);
+    require('./rrhh')(models);
+    require('./inventario')(models);
+    require('./compras')(models);
+    require('./ventas')(models);
+
 };
