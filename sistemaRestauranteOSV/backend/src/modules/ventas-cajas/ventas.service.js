@@ -23,7 +23,7 @@ const {
 
 // Conexión de Sequelize y herramientas para SQL Server.
 const sequelize = require('../../config/database');
-const { QueryTypes } = require('sequelize');
+const { QueryTypes, Op } = require('sequelize');
 
 // El código fiscal utilizado para identificar el comprobante CCF.
 const CODIGO_DOCUMENTO_CCF =
@@ -178,7 +178,7 @@ const descontarInventario = async ({
 
   if (!inventario) {
     throw new ErrorVenta(
-      `No existe inventario para el artículo ${itemId} en esta sucursal.`
+      `No existe inventario para el artículo ${itemId} en esta sucursal.`, 409
     );
   }
 
@@ -186,7 +186,7 @@ const descontarInventario = async ({
 
   if (stockActual < cantidad) {
     throw new ErrorVenta(
-      `Existencias insuficientes para el artículo ${itemId}.`
+      `Existencias insuficientes para el artículo ${itemId}.`, 409
     );
   }
 
@@ -351,13 +351,30 @@ const obtenerTurnoBloqueado = async (turnoId, transaction) => {
   return registros[0] || null;
 };
 
+// El catálogo inicial agrupa Bitcoin y Chivo. Si existen filas separadas, se prefieren.
+const nombresPago = {
+  EFECTIVO: ['EFECTIVO'],
+  TARJETA: ['TARJETA', 'TARJETA DE CRÉDITO/DÉBITO'],
+  BITCOIN: ['BITCOIN', 'CHIVO WALLET / BITCOIN'],
+  CHIVO: ['CHIVO', 'CHIVO WALLET', 'CHIVO WALLET / BITCOIN']
+};
+
+function buscarMetodo(catalogo, codigo) {
+  for (const alias of nombresPago[codigo] || []) {
+    const metodo = catalogo.find(fila => fila.nombre.trim().toUpperCase() === alias);
+    if (metodo) return metodo;
+  }
+  throw new ErrorVenta('Método de pago sin configurar: ' + codigo, 409);
+}
+
 // Registra una venta completa dentro de una única transacción.
 const registrarVenta = async (datos, usuarioId) => {
   if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
     throw new ErrorVenta('Los datos de la venta no tienen un formato válido.');
   }
 
-  if (!Array.isArray(datos.detalles) || datos.detalles.length === 0) {
+  const detalles = datos.items ?? datos.detalles;
+  if (!Array.isArray(detalles) || detalles.length === 0) {
     throw new ErrorVenta('La venta debe incluir al menos un detalle.');
   }
 
@@ -383,7 +400,7 @@ const registrarVenta = async (datos, usuarioId) => {
     );
   }
 
-  if (!esIdValido(datos.turno_id) || !esIdValido(datos.tipo_documento_id)) {
+  if (!esIdValido(datos.turno_id) || (!datos.tipo_documento && !esIdValido(datos.tipo_documento_id))) {
     throw new ErrorVenta('El turno y el tipo de documento son obligatorios.');
   }
 
@@ -447,6 +464,10 @@ const registrarVenta = async (datos, usuarioId) => {
 
     const sucursalId = caja.sucursal_id;
 
+    if (datos.sucursal_id != null && Number(datos.sucursal_id) !== Number(sucursalId)) {
+      throw new ErrorVenta('La sucursal indicada no corresponde al turno.', 403);
+    }
+
     if (Number(empleado.sucursal_id) !== Number(sucursalId)) {
       throw new ErrorVenta(
         'El usuario no pertenece a la sucursal de la caja.',
@@ -455,10 +476,12 @@ const registrarVenta = async (datos, usuarioId) => {
     }
 
     // 4. Verificar tipo de documento y sus requisitos.
-    const tipoDocumento = await TipoDocumento.findByPk(
-      datos.tipo_documento_id,
-      { transaction }
-    );
+    const codigos = datos.tipo_documento === 'FACTURA' ? ['FCF', 'FACTURA'] : ['CCF'];
+    const tipoDocumento = datos.tipo_documento
+      ? await TipoDocumento.findOne({
+          where: { codigo: { [Op.in]: codigos } }, order: [['id', 'ASC']], transaction
+        })
+      : await TipoDocumento.findByPk(datos.tipo_documento_id, { transaction });
 
     if (!tipoDocumento) {
       throw new ErrorVenta('El tipo de documento no existe.');
@@ -575,7 +598,7 @@ const registrarVenta = async (datos, usuarioId) => {
     let totalCentavos = 0n;
     const detallesCalculados = [];
 
-    for (const detalle of datos.detalles) {
+    for (const detalle of detalles) {
       if (
         !detalle ||
         !esIdValido(detalle.producto_id) ||
@@ -651,19 +674,21 @@ const registrarVenta = async (datos, usuarioId) => {
     let totalPagosCentavos = 0n;
     const pagosCalculados = [];
 
+    const catalogo = datos.pagos.some(pago => pago?.metodo)
+      ? await MetodoPago.findAll({ where: { activo: true }, transaction })
+      : [];
     for (const pago of datos.pagos) {
       if (
         !pago ||
-        !esIdValido(pago.metodo_pago_id) ||
+        (!pago.metodo && !esIdValido(pago.metodo_pago_id)) ||
         pago.monto == null
       ) {
         throw new ErrorVenta('Uno de los pagos de la venta no es válido.');
       }
 
-      const metodoPago = await MetodoPago.findByPk(
-        pago.metodo_pago_id,
-        { transaction }
-      );
+      const metodoPago = pago.metodo
+        ? buscarMetodo(catalogo, pago.metodo)
+        : await MetodoPago.findByPk(pago.metodo_pago_id, { transaction });
 
       if (!metodoPago || !metodoPago.activo) {
         throw new ErrorVenta(
@@ -709,7 +734,7 @@ const registrarVenta = async (datos, usuarioId) => {
 
     if (totalPagosCentavos !== totalCentavos) {
       throw new ErrorVenta(
-        'La suma de los pagos debe coincidir exactamente con el total de la venta.'
+        'La suma de los pagos debe coincidir exactamente con el total de la venta.', 409
       );
     }
 
@@ -776,6 +801,8 @@ const registrarVenta = async (datos, usuarioId) => {
       mensaje: 'Venta registrada correctamente.',
       venta: {
         id: venta.id,
+        fecha: venta.fecha,
+        tipo_documento: codigoDocumento === 'FCF' ? 'FACTURA' : codigoDocumento,
         numero_documento: numeroDocumento,
         sucursal_id: sucursalId,
         turno_id: turno.id,
