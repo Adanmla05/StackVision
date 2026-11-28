@@ -10,6 +10,7 @@ const sequelize = require('./src/config/database');
 require('./src/models');
 
 const authRoutes = require('./src/modules/auntenticacion/auth.routes');
+const comprasModuleRoutes = require('./src/modules/compras');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -29,6 +30,7 @@ app.use((req, res, next) => {
 
 // ─── Rutas ──────────────────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);
+app.use('/api', comprasModuleRoutes);
 
 // Health-check
 app.get('/api/health', (_req, res) => res.json({ ok: true, mensaje: 'API sistemaRestauranteOSV activa.' }));
@@ -39,12 +41,12 @@ app.use((_req, res) => res.status(404).json({ ok: false, mensaje: 'Ruta no encon
 // ─── Conexión y arranque ────────────────────────────────────────────────────
 sequelize.authenticate()
   .then(() => {
-    console.log('✅  Conectado a SQL Server');
+    console.log('Conectado a SQL Server');
     app.listen(PORT, () => {
-      console.log(`🚀  Servidor listo en http://localhost:${PORT}`);
+      console.log(`Servidor listo en http://localhost:${PORT}`);
     });
   })
   .catch((err) => {
-    console.error('❌  Error de conexión a SQL Server:', err.message);
+    console.error('Error de conexión a SQL Server:', err.message);
     process.exit(1);
   });
