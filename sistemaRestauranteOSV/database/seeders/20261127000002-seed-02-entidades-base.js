@@ -1,5 +1,12 @@
 'use strict';
 
+let bcrypt;
+try {
+  bcrypt = require('bcryptjs');
+} catch {
+  bcrypt = require('../../backend/node_modules/bcryptjs');
+}
+
 /**
  * Seeder 02: Proveedores, clientes, cajas, correlativos, empleados y usuarios
  * @type {import('sequelize-cli').Migration}
@@ -2114,13 +2121,30 @@ module.exports = {
           }
     ];
 
+    const symbols = ['!', '*', '#', '$', '@'];
+    const usuariosHashed = await Promise.all(
+      usuarios.map(async (u, idx) => {
+        const firstName = u.username.split('.')[0];
+        const capName = firstName.charAt(0).toUpperCase() + firstName.slice(1);
+        const plainPassword = `${capName}${2026 + (idx % 3)}${symbols[idx % symbols.length]}${String(u.empleado_id).padStart(2, '0')}`;
+        const password_hash = await bcrypt.hash(plainPassword, 10);
+        return {
+          empleado_id: u.empleado_id,
+          rol_id: u.rol_id,
+          username: u.username,
+          password_hash,
+          activo: u.activo
+        };
+      })
+    );
+
     await queryInterface.sequelize.transaction(async (transaction) => {
       await queryInterface.bulkInsert('proveedores', proveedores, { transaction });
       await queryInterface.bulkInsert('clientes', clientes, { transaction });
       await queryInterface.bulkInsert('cajas', cajas, { transaction });
       await queryInterface.bulkInsert('correlativos', correlativos, { transaction });
       await queryInterface.bulkInsert('empleados', empleados, { transaction });
-      await queryInterface.bulkInsert('usuarios', usuarios, { transaction });
+      await queryInterface.bulkInsert('usuarios', usuariosHashed, { transaction });
     });
   },
 
