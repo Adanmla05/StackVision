@@ -6,6 +6,8 @@ const express = require('express');
 const authRoutes = require('./modules/auntenticacion/auth.routes');
 const ventasRoutes = require('./modules/ventas-cajas/ventas.routes');
 const catalogosRoutes = require('./modules/catalogos/catalogos.routes');
+const cuentasPagarRoutes = require('./modules/compras/cuentasPorPagar.routes');
+require('./modules/compras/cuentasPorPagar.hooks');
 
 // Creamos la aplicación de Express.
 const app = express();
@@ -17,6 +19,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/ventas', ventasRoutes);
 app.use('/api/catalogos', catalogosRoutes);
+app.use('/api/compras/cuentas-pagar', cuentasPagarRoutes);
 
 // Ruta sencilla para comprobar que la API responde.
 app.get('/api/health', (req, res) => {
