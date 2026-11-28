@@ -31,7 +31,7 @@ const { QueryTypes } = require('sequelize');
 const CODIGO_DOCUMENTO_CCF =
   process.env.TIPO_DOCUMENTO_CCF_CODIGO || null;
 
-// Cantidad de dígitos que tendrá la parte numérica del documento.
+// Cantidad de dígitos de la parte numérica del documento.
 const DIGITOS_CORRELATIVO =
   Number(process.env.DIGITOS_CORRELATIVO) || 8;
 
@@ -45,7 +45,6 @@ class ErrorVenta extends Error {
 }
 
 // Convierte un importe decimal a una cantidad entera de centavos.
-// Evita realizar operaciones monetarias directamente con decimales de JS.
 const convertirACentavos = (valor) => {
   const texto = String(valor);
 
@@ -72,7 +71,6 @@ const convertirAMilesimas = (valor) => {
 };
 
 // Redondea una división positiva al entero más cercano.
-// En caso de empate, redondea hacia arriba.
 const dividirRedondeando = (numerador, denominador) => {
   return (numerador + denominador / 2n) / denominador;
 };
@@ -104,7 +102,7 @@ const esIdValido = (valor) => {
 };
 
 // Obtiene una fila de inventario bloqueándola durante la transacción.
-// UPDLOCK evita que otra venta modifique simultáneamente esa existencia.
+// La combinación sucursal_id + item_id identifica el registro.
 const obtenerInventarioBloqueado = async (
   sucursalId,
   itemId,
@@ -172,7 +170,7 @@ const descontarInventario = async ({
     }
   );
 
-  // Se obtiene el costo promedio del artículo para registrar el Kardex.
+  // Se obtiene el costo promedio para registrar el Kardex.
   const item = await ItemInventario.findByPk(itemId, {
     transaction
   });
@@ -268,10 +266,10 @@ const calcularConsumoInventario = async (
       );
 
       // Multiplica la cantidad de la receta por las unidades vendidas.
-      // El resultado se redondea a tres decimales para inventario.
       const cantidadExacta =
         cantidadVendida * cantidadReceta;
 
+      // Redondea el resultado a tres decimales para inventario.
       const cantidadNecesaria = dividirRedondeando(
         cantidadExacta,
         1000n
@@ -296,7 +294,7 @@ const registrarVenta = async (datos, usuarioId) => {
 
   if (!esIdValido(usuarioId)) {
     throw new ErrorVenta(
-      'Se necesita un usuario válido para registrar la venta.',
+      'Se necesita un usuario válido para registrar una venta.',
       401
     );
   }
@@ -304,13 +302,20 @@ const registrarVenta = async (datos, usuarioId) => {
   return sequelize.transaction(async (transaction) => {
     // 1. Verificar que el usuario exista y esté activo.
     const usuario = await Usuario.findByPk(usuarioId, { transaction });
+
     if (!usuario || !usuario.activo) {
       throw new ErrorVenta('El usuario no existe o está inactivo.', 403);
     }
 
-    const empleado = await Empleado.findByPk(usuario.empleado_id, { transaction });
+    const empleado = await Empleado.findByPk(usuario.empleado_id, {
+      transaction
+    });
+
     if (!empleado || !empleado.activo) {
-      throw new ErrorVenta('El empleado asociado al usuario no existe o está inactivo.', 403);
+      throw new ErrorVenta(
+        'El empleado asociado al usuario no existe o está inactivo.',
+        403
+      );
     }
 
     // 2. Verificar que el turno exista y permanezca abierto.
@@ -322,7 +327,7 @@ const registrarVenta = async (datos, usuarioId) => {
       throw new ErrorVenta('El turno de caja no existe o está cerrado.');
     }
 
-    // 2. Verificar que la caja esté activa.
+    // 3. Verificar que la caja esté activa.
     const caja = await Caja.findByPk(turno.caja_id, {
       transaction
     });
@@ -332,11 +337,15 @@ const registrarVenta = async (datos, usuarioId) => {
     }
 
     const sucursalId = caja.sucursal_id;
+
     if (Number(empleado.sucursal_id) !== Number(sucursalId)) {
-      throw new ErrorVenta('El usuario no pertenece a la sucursal de la caja.', 403);
+      throw new ErrorVenta(
+        'El usuario no pertenece a la sucursal de la caja.',
+        403
+      );
     }
 
-    // 3. Comprobar el tipo de documento solicitado.
+    // 4. Comprobar el tipo de documento solicitado.
     const tipoDocumento = await TipoDocumento.findByPk(
       datos.tipo_documento_id,
       { transaction }
@@ -346,7 +355,7 @@ const registrarVenta = async (datos, usuarioId) => {
       throw new ErrorVenta('El tipo de documento no existe.');
     }
 
-    // 4. Determinar si el documento es un CCF mediante configuración.
+    // Determinar si el documento es un CCF mediante configuración.
     const esCCF = Boolean(
       CODIGO_DOCUMENTO_CCF &&
       tipoDocumento.codigo === CODIGO_DOCUMENTO_CCF
@@ -356,9 +365,7 @@ const registrarVenta = async (datos, usuarioId) => {
 
     if (esCCF) {
       if (!clienteId) {
-        throw new ErrorVenta(
-          'El CCF requiere un cliente registrado.'
-        );
+        throw new ErrorVenta('El CCF requiere un cliente registrado.');
       }
 
       const cliente = await Cliente.findByPk(clienteId, {
@@ -380,10 +387,10 @@ const registrarVenta = async (datos, usuarioId) => {
       }
     }
 
-    // 5. Obtener el correlativo de la sucursal y documento.
-    // El bloqueo se mantiene hasta finalizar la transacción.
+    // 5. Obtener el correlativo y bloquear las filas encontradas.
+    // No se utiliza TOP 1 para poder detectar series activas duplicadas.
     const correlativos = await sequelize.query(
-      `SELECT TOP 1 *
+      `SELECT *
        FROM correlativos WITH (UPDLOCK, ROWLOCK)
        WHERE sucursal_id = :sucursalId
          AND tipo_documento_id = :tipoDocumentoId
@@ -399,12 +406,18 @@ const registrarVenta = async (datos, usuarioId) => {
     );
 
     if (correlativos.length === 0) {
-      throw new ErrorVenta('No existe un correlativo activo para esta sucursal y documento.');
+      throw new ErrorVenta(
+        'No existe un correlativo activo para esta sucursal y documento.'
+      );
     }
+
     if (correlativos.length > 1) {
-      // No se elige TOP 1 arbitrariamente: el equipo debe definir qué serie usar.
-      throw new ErrorVenta('Hay varias series activas para este documento. Debe definirse la serie antes de vender.', 409);
+      throw new ErrorVenta(
+        'Hay varias series activas para este documento. Debe definirse la serie antes de vender.',
+        409
+      );
     }
+
     const correlativo = correlativos[0];
 
     const siguienteNumero =
