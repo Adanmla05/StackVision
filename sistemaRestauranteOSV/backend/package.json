@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:compras": "node --test test/compras.test.js",
+    "test:compras:sql": "node --test test/compras.sql.test.js test/compras.integration.test.js"
   },
   "keywords": [],
   "author": "",
