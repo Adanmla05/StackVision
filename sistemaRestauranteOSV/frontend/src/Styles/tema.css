@@ -1,0 +1,128 @@
+/* Paleta Orígenes SV — se importa en main.jsx DESPUÉS de bootstrap.min.css */
+:root {
+  --og-menta: #A3CEBA;        /* fondos y secciones */
+  --og-mostaza: #E8AA07;      /* botones y destacados */
+  --og-dorado: #E89305;       /* elementos secundarios */
+  --og-naranja: #E76F23;      /* llamadas a la acción */
+  --og-rojo: #E63726;         /* alertas (en ventas: ofertas y promociones) */
+
+  --og-tinta: #1F2A24;        /* texto sobre cualquier color de la paleta */
+  --og-fondo: #F3F8F5;        /* menta muy claro para el fondo de página */
+  --og-menta-texto: #2F6B52;  /* menta oscurecido para texto (contraste 6.3:1) */
+  --og-rojo-texto: #B42A1C;   /* rojo oscurecido para texto (contraste 6.4:1) */
+
+  --bs-body-color: var(--og-tinta);
+  --bs-link-color-rgb: 47, 107, 82;
+  --bs-link-hover-color-rgb: 31, 42, 36;
+}
+
+body { background: var(--og-fondo); }
+
+/* Botón principal = mostaza (Guardar, Imprimir) */
+.btn-primary {
+  --bs-btn-color: var(--og-tinta);
+  --bs-btn-bg: var(--og-mostaza);
+  --bs-btn-border-color: var(--og-mostaza);
+  --bs-btn-hover-color: var(--og-tinta);
+  --bs-btn-hover-bg: #D49A06;
+  --bs-btn-hover-border-color: #D49A06;
+  --bs-btn-active-color: var(--og-tinta);
+  --bs-btn-active-bg: #C08B05;
+  --bs-btn-active-border-color: #C08B05;
+  --bs-btn-disabled-color: var(--og-tinta);
+  --bs-btn-disabled-bg: var(--og-mostaza);
+  --bs-btn-disabled-border-color: var(--og-mostaza);
+  --bs-btn-focus-shadow-rgb: 232, 170, 7;
+}
+
+/* Llamada a la acción = naranja (Nuevo empleado, Generar planilla) */
+.btn-cta {
+  --bs-btn-color: var(--og-tinta);
+  --bs-btn-bg: var(--og-naranja);
+  --bs-btn-border-color: var(--og-naranja);
+  --bs-btn-hover-color: var(--og-tinta);
+  --bs-btn-hover-bg: #D9611A;
+  --bs-btn-hover-border-color: #D9611A;
+  --bs-btn-active-color: var(--og-tinta);
+  --bs-btn-active-bg: #C55716;
+  --bs-btn-active-border-color: #C55716;
+  --bs-btn-disabled-color: var(--og-tinta);
+  --bs-btn-disabled-bg: var(--og-naranja);
+  --bs-btn-disabled-border-color: var(--og-naranja);
+  --bs-btn-focus-shadow-rgb: 231, 111, 35;
+  font-weight: 600;
+}
+
+/* Secundario = naranja dorado en contorno (Editar, filtros, Ver detalle) */
+.btn-outline-dorado {
+  --bs-btn-color: var(--og-tinta);
+  --bs-btn-border-color: var(--og-dorado);
+  --bs-btn-hover-color: var(--og-tinta);
+  --bs-btn-hover-bg: var(--og-dorado);
+  --bs-btn-hover-border-color: var(--og-dorado);
+  --bs-btn-active-color: var(--og-tinta);
+  --bs-btn-active-bg: var(--og-dorado);
+  --bs-btn-active-border-color: var(--og-dorado);
+  --bs-btn-focus-shadow-rgb: 232, 147, 5;
+}
+
+/* Acción destructiva = rojo anaranjado (Anular planilla, Desactivar) */
+.btn-danger {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--og-rojo);
+  --bs-btn-border-color: var(--og-rojo);
+  --bs-btn-hover-bg: #CC2E1F;
+  --bs-btn-hover-border-color: #CC2E1F;
+  --bs-btn-active-bg: #B42A1C;
+  --bs-btn-active-border-color: #B42A1C;
+  --bs-btn-focus-shadow-rgb: 230, 55, 38;
+  font-weight: 600;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--og-rojo-texto);
+  --bs-btn-border-color: var(--og-rojo);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--og-rojo);
+  --bs-btn-hover-border-color: var(--og-rojo);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #CC2E1F;
+  --bs-btn-active-border-color: #CC2E1F;
+}
+
+/* Insignias por cargo (Reactstrap Badge color="menta" → clase bg-menta) */
+.bg-menta { background-color: var(--og-menta) !important; color: var(--og-tinta) !important; }
+.bg-mostaza { background-color: var(--og-mostaza) !important; color: var(--og-tinta) !important; }
+.bg-dorado { background-color: var(--og-dorado) !important; color: var(--og-tinta) !important; }
+
+/* Foco de formularios en mostaza en lugar del azul de Bootstrap */
+.form-control:focus, .form-select:focus {
+  border-color: var(--og-dorado);
+  box-shadow: 0 0 0 0.25rem rgba(232, 170, 7, 0.3);
+}
+.form-check-input:checked { background-color: var(--og-menta-texto); border-color: var(--og-menta-texto); }
+
+/* Secciones y tablas */
+.seccion-menta { background: var(--og-menta); color: var(--og-tinta); border-radius: 0.75rem; padding: 1.25rem 1.5rem; }
+.tabla-og thead th { background: var(--og-menta); color: var(--og-tinta); border-color: #8FBFA8; }
+.tabla-og tfoot th, .tabla-og tfoot td { background: #FFF4D6; font-weight: 600; }
+.texto-deduccion { color: var(--og-rojo-texto); --bs-table-color: var(--og-rojo-texto); }
+.texto-neto { color: var(--og-menta-texto); --bs-table-color: var(--og-menta-texto); font-weight: 700; }
+.tarjeta-dato { border: 0; border-top: 4px solid var(--og-mostaza); }
+.tarjeta-dato.neto { border-top-color: var(--og-menta-texto); }
+.tarjeta-dato.deduccion { border-top-color: var(--og-rojo); }
+.fila-inactiva td { color: #6c757d; }
+
+/* Impresión: planilla y boletas sin barra ni botones; una boleta por página */
+.boleta { background: #fff; border: 1px solid #8FBFA8; border-radius: 0.5rem; padding: 1.5rem; margin-bottom: 1.5rem; }
+@media print {
+  .no-imprimir { display: none !important; }
+  body { background: #fff; }
+  .boleta { border: 1px solid #000; break-after: page; margin: 0; }
+  .boleta:last-child { break-after: auto; }
+  .tabla-og thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Barra de navegación en tinta con acento menta */
+.barra-og { background: var(--og-tinta); border-bottom: 4px solid var(--og-menta); }
+.bg-menta-oscuro { background-color: var(--og-menta-texto) !important; color: #fff !important; }
