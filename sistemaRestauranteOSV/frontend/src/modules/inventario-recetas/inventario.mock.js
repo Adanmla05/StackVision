@@ -32,3 +32,28 @@ export const existenciasPrueba = [
         stock_minimo: 50
     }
 ];
+
+
+export const sucursalesPrueba = [
+    { id: 1, nombre: "Sucursal central" },
+    { id: 2, nombre: "Sucursal secundaria" }
+];
+
+existenciasPrueba.push(
+    {
+        sucursal_id: 2,
+        item_id: 1,
+        nombre: "Café de especialidad",
+        unidad: "g",
+        stock_actual: 400,
+        stock_minimo: 500
+    },
+    {
+        sucursal_id: 2,
+        item_id: 2,
+        nombre: "Leche entera",
+        unidad: "ml",
+        stock_actual: 3000,
+        stock_minimo: 1000
+    }
+);

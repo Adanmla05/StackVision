@@ -1,14 +1,56 @@
 
-import React from 'react';
-import { Card, CardBody, Row, Col, Table, Badge } from 'reactstrap';
-import { existenciasPrueba } from './inventario.mock.js';
-import { tieneStockBajo, obtenerAlertas } from './inventario.utils.js';
+import React, { useState } from 'react';
+import {
+    Card, CardBody, Row, Col,
+    Table, Badge, Input, Button
+} from 'reactstrap';
 
-export default function Inventario({ inventario = existenciasPrueba }) {
+import {
+    existenciasPrueba,
+    sucursalesPrueba
+} from './inventario.mock.js';
 
-    const totalInsumos = inventario.length;
-    const totalAlertas = obtenerAlertas(inventario).length;
+import {
+    tieneStockBajo,
+    obtenerAlertas
+} from './inventario.utils.js';
+
+export default function Inventario({
+    inventario = existenciasPrueba,
+    sucursales = sucursalesPrueba
+}) {
+
+    const [busqueda, setBusqueda] = useState('');
+    const [sucursal, setSucursal] = useState('1');
+    const [estado, setEstado] = useState('todos');
+
+    const inventarioSucursal = inventario.filter(
+        item => String(item.sucursal_id) === sucursal
+    );
+
+    const inventarioFiltrado = inventarioSucursal.filter(item => {
+
+        const coincideNombre = item.nombre.toLowerCase()
+            .includes(busqueda.toLowerCase().trim());
+
+        const stockBajo = tieneStockBajo(item);
+
+        const coincideEstado =
+            estado === 'todos' ||
+            (estado === 'bajo' && stockBajo) ||
+            (estado === 'normal' && !stockBajo);
+
+        return coincideNombre && coincideEstado;
+    });
+
+    const totalInsumos = inventarioSucursal.length;
+    const totalAlertas = obtenerAlertas(inventarioSucursal).length;
     const stockNormal = totalInsumos - totalAlertas;
+
+    function limpiarFiltros() {
+        setBusqueda('');
+        setEstado('todos');
+    }
 
     return (
         <div className="container-fluid py-4">
@@ -53,9 +95,73 @@ export default function Inventario({ inventario = existenciasPrueba }) {
                 </Col>
             </Row>
 
+            <Card className="mb-4">
+                <CardBody>
+                    <h5>Filtros de inventario</h5>
+
+                    <Row className="g-3 align-items-end">
+
+                        <Col md="4">
+                            <label htmlFor="busqueda">Buscar insumo</label>
+                            <Input
+                                id="busqueda"
+                                placeholder="Nombre del insumo..."
+                                value={busqueda}
+                                onChange={e => setBusqueda(e.target.value)}
+                            />
+                        </Col>
+
+                        <Col md="3">
+                            <label htmlFor="sucursal">Sucursal</label>
+                            <Input
+                                id="sucursal"
+                                type="select"
+                                value={sucursal}
+                                onChange={e => setSucursal(e.target.value)}
+                            >
+                                {sucursales.map(s => (
+                                    <option key={s.id} value={s.id}>
+                                        {s.nombre}
+                                    </option>
+                                ))}
+                            </Input>
+                        </Col>
+
+                        <Col md="3">
+                            <label htmlFor="estado">Estado de stock</label>
+                            <Input
+                                id="estado"
+                                type="select"
+                                value={estado}
+                                onChange={e => setEstado(e.target.value)}
+                            >
+                                <option value="todos">Todos</option>
+                                <option value="normal">Normal</option>
+                                <option value="bajo">Stock bajo</option>
+                            </Input>
+                        </Col>
+
+                        <Col md="2">
+                            <Button
+                                color="outline-dorado"
+                                className="w-100"
+                                onClick={limpiarFiltros}
+                            >
+                                Limpiar filtros
+                            </Button>
+                        </Col>
+
+                    </Row>
+                </CardBody>
+            </Card>
+
             <Card>
                 <CardBody>
                     <h5>Existencias de inventario</h5>
+
+                    <p className="text-muted">
+                        Resultados encontrados: {inventarioFiltrado.length}
+                    </p>
 
                     <Table responsive hover className="tabla-og">
                         <thead>
@@ -69,7 +175,7 @@ export default function Inventario({ inventario = existenciasPrueba }) {
                         </thead>
 
                         <tbody>
-                            {inventario.map(item => (
+                            {inventarioFiltrado.map(item => (
                                 <tr key={`${item.sucursal_id}-${item.item_id}`}>
                                     <td>{item.nombre}</td>
                                     <td>{item.unidad}</td>
@@ -88,9 +194,16 @@ export default function Inventario({ inventario = existenciasPrueba }) {
                                     </td>
                                 </tr>
                             ))}
+
+                            {inventarioFiltrado.length === 0 && (
+                                <tr>
+                                    <td colSpan="5" className="text-center py-4">
+                                        No se encontraron insumos.
+                                    </td>
+                                </tr>
+                            )}
                         </tbody>
                     </Table>
-
                 </CardBody>
             </Card>
 
