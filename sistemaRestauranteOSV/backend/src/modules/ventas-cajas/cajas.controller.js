@@ -5,7 +5,7 @@ const service = require('./cajas.service');
 const handler = (fn, status = 200) => async (req, res, next) => {
   try { res.status(status).json(await fn(req)); }
   catch (error) {
-    if (error.estado) return res.status(error.estado).json({ error: error.message });.
+    if (error.estado) return res.status(error.estado).json({ error: error.message });
     if (error.name === 'SequelizeUniqueConstraintError' || error.parent?.number === 2601 || error.parent?.number === 2627) {
       return res.status(409).json({ error: 'La caja ya tiene un turno abierto.' });
     }
