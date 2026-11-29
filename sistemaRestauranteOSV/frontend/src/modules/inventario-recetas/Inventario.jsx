@@ -17,11 +17,16 @@ import {
 
 export default function Inventario({
     inventario = existenciasPrueba,
-    sucursales = sucursalesPrueba
+    sucursales = sucursalesPrueba,
+    sucursalSeleccionada,
+    onCambiarSucursal
 }) {
 
     const [busqueda, setBusqueda] = useState('');
-    const [sucursal, setSucursal] = useState('1');
+    const [sucursalLocal, setSucursalLocal] = useState('1');
+
+    const sucursal = sucursalSeleccionada ?? sucursalLocal;
+    const setSucursal = onCambiarSucursal ?? setSucursalLocal;
     const [estado, setEstado] = useState('todos');
 
     const inventarioSucursal = inventario.filter(

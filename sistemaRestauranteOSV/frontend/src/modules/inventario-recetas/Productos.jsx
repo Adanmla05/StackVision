@@ -1,17 +1,12 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import {
     Card, CardBody, Row, Col, Table, Badge,
     Button, Modal, ModalHeader, ModalBody,
-    ModalFooter, Form, FormGroup, Label, Input, Alert
+    ModalFooter, Form, FormGroup, Label, Input, Alert, Spinner
 } from 'reactstrap';
 
-import {
-    productosPrueba,
-    categoriasProductosPrueba,
-    insumosPrueba
-} from './inventario.mock.js';
+import { crearServicioInventario } from './inventario.service.js';
 
 const formularioInicial = {
     nombre: '',
@@ -23,12 +18,83 @@ const formularioInicial = {
     ingredientes: []
 };
 
-export default function Productos() {
+export default function Productos({
+    token,
+    usuario,
+    crearServicio = crearServicioInventario
+}) {
 
-    const [productos, setProductos] = useState(productosPrueba);
+    const [productos, setProductos] = useState([]);
+    const [categoriasProductos, setCategoriasProductos] = useState([]);
+    const [insumos, setInsumos] = useState([]);
+
+    const [cargando, setCargando] = useState(true);
+    const [guardando, setGuardando] = useState(false);
+    const [errorCarga, setErrorCarga] = useState('');
+    const [mensaje, setMensaje] = useState('');
+    const [reintento, setReintento] = useState(0);
+
+    const puedeCrear = [
+        'ADMIN', 'GERENTE', 'BODEGUERO', 'COCINERO'
+    ].includes(usuario?.rol);
     const [formulario, setFormulario] = useState(formularioInicial);
     const [modal, setModal] = useState(false);
     const [error, setError] = useState('');
+
+    useEffect(() => {
+
+        if (!token) return;
+
+        let vigente = true;
+
+        async function cargarDatos() {
+
+            setCargando(true);
+            setErrorCarga('');
+
+            try {
+
+                const servicio = crearServicio(token);
+
+                const [catalogos, registros, items] = await Promise.all([
+                    servicio.obtenerCatalogos(),
+                    servicio.obtenerProductos(),
+                    servicio.obtenerInsumos()
+                ]);
+
+                if (vigente) {
+                    setProductos(registros);
+                    setInsumos(items);
+
+                    setCategoriasProductos(
+                        catalogos.categorias.filter(
+                            c => c.tipo === 'PRODUCTO'
+                        )
+                    );
+                }
+
+            } catch (e) {
+
+                if (vigente) {
+                    setErrorCarga(e.message);
+                }
+
+            } finally {
+
+                if (vigente) {
+                    setCargando(false);
+                }
+            }
+        }
+
+        cargarDatos();
+
+        return () => {
+            vigente = false;
+        };
+
+    }, [token, crearServicio, reintento]);
+
 
     const elaborados = productos.filter(
         p => p.tipo === 'ELABORADO'
@@ -41,11 +107,12 @@ export default function Productos() {
     function abrirModal() {
         setFormulario(formularioInicial);
         setError('');
+        setMensaje('');
         setModal(true);
     }
 
     function cerrarModal() {
-        setModal(false);
+        if (!guardando) setModal(false);
     }
 
     function actualizarCampo(e) {
@@ -87,13 +154,16 @@ export default function Productos() {
         }));
     }
 
-    function guardarProducto(e) {
+    async function guardarProducto(e) {
         e.preventDefault();
+        if (!token || !puedeCrear || guardando) return;
+        setError('');
+        setMensaje('');
 
         const nombre = formulario.nombre.trim();
         const precio = Number(formulario.precio_venta);
 
-        if (!nombre || nombre.length > 120 || !formulario.categoria_id) {
+        if (!nombre || nombre.length > 120 || !categoriasProductos.some(c => String(c.id) === formulario.categoria_id)) {
             setError('Completá el nombre y la categoría.');
             return;
         }
@@ -109,7 +179,7 @@ export default function Productos() {
 
         if (formulario.tipo === 'REVENTA') {
 
-            if (!formulario.item_id) {
+            if (!insumos.some(i => i.activo && String(i.id) === formulario.item_id)) {
                 setError('Seleccioná un insumo de inventario.');
                 return;
             }
@@ -133,7 +203,7 @@ export default function Productos() {
             }
 
             const ingredienteInvalido = formulario.ingredientes.some(i =>
-                !i.item_id ||
+                !insumos.some(insumo => insumo.activo && String(insumo.id) === String(i.item_id)) ||
                 !/^\d+(\.\d{1,3})?$/.test(i.cantidad) ||
                 Number(i.cantidad) <= 0 ||
                 Number(i.cantidad) > 999999999.999
@@ -154,37 +224,63 @@ export default function Productos() {
             }
         }
 
-        const nuevoProducto = {
-            id: Math.max(0, ...productos.map(p => p.id)) + 1,
-            nombre: nombre,
+        const datos = {
+            nombre,
             categoria_id: Number(formulario.categoria_id),
-            precio_venta: precio,
+            precio_venta: formulario.precio_venta,
             tipo: formulario.tipo,
             item_id: formulario.tipo === 'REVENTA'
                 ? Number(formulario.item_id)
                 : null,
             descripcion: formulario.tipo === 'ELABORADO'
-                ? formulario.descripcion
+                ? formulario.descripcion.trim()
                 : '',
-            activo: true,
             ingredientes: formulario.tipo === 'ELABORADO'
                 ? formulario.ingredientes.map(i => ({
                     item_id: Number(i.item_id),
-                    cantidad: Number(i.cantidad)
+                    cantidad: i.cantidad
                 }))
                 : []
         };
 
-        setProductos(anterior => [...anterior, nuevoProducto]);
-        cerrarModal();
+        setGuardando(true);
+
+        try {
+            const servicio = crearServicio(token);
+            const nuevoProducto = await servicio.crearProducto(datos);
+            setProductos(anterior => [...anterior, nuevoProducto]);
+            setModal(false);
+            setMensaje('Producto registrado correctamente.');
+        } catch (e) {
+            setError(e.message);
+        } finally {
+            setGuardando(false);
+        }
     }
 
     function obtenerCategoria(id) {
-        const categoria = categoriasProductosPrueba.find(
-            c => c.id === id
+        const categoria = categoriasProductos.find(
+            c => Number(c.id) === Number(id)
         );
 
         return categoria ? categoria.nombre : '-';
+    }
+
+    if (!token) {
+        return <Alert color="warning" className="m-4">Iniciá sesión para consultar los productos.</Alert>;
+    }
+
+    if (cargando) {
+        return <div className="text-center py-5"><Spinner color="success" /><p>Cargando productos...</p></div>;
+    }
+
+    if (errorCarga) {
+        return (
+            <Alert color="danger" className="m-4">
+                <p>{errorCarga}</p>
+                <Button color="primary" onClick={() => setReintento(n => n + 1)}>Reintentar</Button>
+            </Alert>
+        );
     }
 
     return (
@@ -196,6 +292,8 @@ export default function Productos() {
                     Administración del menú y productos de reventa.
                 </p>
             </div>
+
+            {mensaje && <Alert color="success">{mensaje}</Alert>}
 
             <Row className="g-3 mb-4">
                 <Col md="4">
@@ -232,9 +330,11 @@ export default function Productos() {
                     <div className="d-flex justify-content-between align-items-center mb-3">
                         <h5>Catálogo de productos</h5>
 
-                        <Button color="cta" onClick={abrirModal}>
-                            + Nuevo producto
-                        </Button>
+                        {puedeCrear && (
+                            <Button color="cta" onClick={abrirModal}>
+                                + Nuevo producto
+                            </Button>
+                        )}
                     </div>
 
                     <Table responsive hover className="tabla-og">
@@ -285,6 +385,7 @@ export default function Productos() {
                     <ModalBody>
 
                         {error && <Alert color="danger">{error}</Alert>}
+                        <fieldset disabled={guardando}>
 
                         <FormGroup>
                             <Label for="nombreProducto">Nombre del producto</Label>
@@ -312,7 +413,7 @@ export default function Productos() {
                                     >
                                         <option value="">Seleccionar</option>
 
-                                        {categoriasProductosPrueba.map(c => (
+                                        {categoriasProductos.map(c => (
                                             <option key={c.id} value={c.id}>
                                                 {c.nombre}
                                             </option>
@@ -365,7 +466,7 @@ export default function Productos() {
                                 >
                                     <option value="">Seleccionar insumo</option>
 
-                                    {insumosPrueba.filter(i => i.activo).map(i => (
+                                    {insumos.filter(i => i.activo).map(i => (
                                         <option key={i.id} value={i.id}>
                                             {i.nombre}
                                         </option>
@@ -410,7 +511,7 @@ export default function Productos() {
                                             >
                                                 <option value="">Ingrediente</option>
 
-                                                {insumosPrueba.filter(i => i.activo).map(i => (
+                                                {insumos.filter(i => i.activo).map(i => (
                                                     <option key={i.id} value={i.id}>
                                                         {i.nombre}
                                                     </option>
@@ -459,6 +560,7 @@ export default function Productos() {
                             </div>
                         )}
 
+                        </fieldset>
                     </ModalBody>
 
                     <ModalFooter>
@@ -467,12 +569,13 @@ export default function Productos() {
                             color="secondary"
                             outline
                             onClick={cerrarModal}
+                            disabled={guardando}
                         >
                             Cancelar
                         </Button>
 
-                        <Button type="submit" color="primary">
-                            Guardar producto
+                        <Button type="submit" color="primary" disabled={guardando || !puedeCrear}>
+                            {guardando ? 'Guardando...' : 'Guardar producto'}
                         </Button>
                     </ModalFooter>
 
