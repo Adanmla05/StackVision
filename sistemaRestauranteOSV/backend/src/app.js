@@ -33,6 +33,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/ventas', ventasRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/catalogos', catalogosRoutes);
+app.use('/api',comprasModuleRoutes)
 
 // Caja pertenece a otro modulo: conectarlo cuando su archivo este disponible.
 const rutaCajas = path.join(__dirname, 'modules/ventas-cajas/cajas.routes.js');
