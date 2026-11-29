@@ -1,0 +1,12 @@
+'use strict';
+const router = require('express').Router();
+const controller = require('./cajas.controller');
+const { verifyToken } = require('../../middlewares/auth.middleware');
+router.use(verifyToken);
+router.get('/', controller.listarCajas);
+router.get('/turnos', controller.listarTurnos);
+router.post('/turnos', controller.abrirTurno);
+router.get('/turnos/:id', controller.obtenerTurno);
+router.post('/turnos/:id/movimientos', controller.registrarMovimiento);
+router.post('/turnos/:id/cerrar', controller.cerrarTurno);
+module.exports = router;

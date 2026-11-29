@@ -2,11 +2,14 @@
 
 // Importamos Express y los modelos/asociaciones.
 const express = require('express');
+const { existsSync } = require('node:fs');
+const path = require('node:path');
 require('./models');
 
 // Importamos las rutas de cada módulo.
 const authRoutes = require('./modules/auntenticacion/auth.routes');
 const ventasRoutes = require('./modules/ventas-cajas/ventas.routes');
+const inventarioRoutes = require('./modules/inventario-recetas/inventario.routes');
 const catalogosRoutes = require('./modules/catalogos/catalogos.routes');
 const comprasModuleRoutes = require('./modules/compras');
 
@@ -28,8 +31,16 @@ app.use((req, res, next) => {
 // Registramos las rutas de todos los módulos.
 app.use('/api/auth', authRoutes);
 app.use('/api/ventas', ventasRoutes);
+app.use('/api/inventario', inventarioRoutes);
 app.use('/api/catalogos', catalogosRoutes);
-app.use('/api', comprasModuleRoutes);
+
+// Caja pertenece a otro modulo: conectarlo cuando su archivo este disponible.
+const rutaCajas = path.join(__dirname, 'modules/ventas-cajas/cajas.routes.js');
+if (existsSync(rutaCajas)) {
+  app.use('/api/cajas', require(rutaCajas));
+} else {
+  console.warn('Rutas de Caja pendientes de integracion. El POS sigue requiriendo un turno abierto.');
+}
 
 // Ruta sencilla para comprobar que la API responde.
 app.get('/api/health', (_req, res) => {

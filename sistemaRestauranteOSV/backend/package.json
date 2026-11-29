@@ -7,8 +7,11 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "echo \"Error: no test specified\" && exit 1",
+    "test:pos": "node --test test/pos.test.js",
+    "test:pos:sql": "node --test test/pos.sql.test.js",
     "test:compras": "node --test test/compras.test.js",
-    "test:compras:sql": "node --test test/compras.sql.test.js test/compras.integration.test.js"
+    "test:compras:sql": "node --test test/compras.sql.test.js test/compras.integration.test.js",
+    "db:migrate": "sequelize-cli db:migrate"
   },
   "keywords": [],
   "author": "",

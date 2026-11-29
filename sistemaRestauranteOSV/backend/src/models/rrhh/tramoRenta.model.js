@@ -10,6 +10,7 @@ const TramoRenta = sequelize.define('TramoRenta', {
     primaryKey: true,
     autoIncrement: true
   },
+  periodicidad: { type: DataTypes.STRING(12), allowNull: false, defaultValue: 'MENSUAL' },
   desde: {
     type: DataTypes.DECIMAL(12, 2),
     allowNull: false
