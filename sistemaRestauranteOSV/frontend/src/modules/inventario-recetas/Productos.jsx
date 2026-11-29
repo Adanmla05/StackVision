@@ -27,6 +27,12 @@ export default function Productos({
     const [productos, setProductos] = useState([]);
     const [categoriasProductos, setCategoriasProductos] = useState([]);
     const [insumos, setInsumos] = useState([]);
+    const [busqueda, setBusqueda] = useState('');
+    const [categoriaFiltro, setCategoriaFiltro] = useState('');
+    const [tipoFiltro, setTipoFiltro] = useState('');
+    const [vista, setVista] = useState('tabla');
+    const [pagina, setPagina] = useState(1);
+    const porPagina = 12;
 
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
@@ -266,6 +272,26 @@ export default function Productos({
         return categoria ? categoria.nombre : '-';
     }
 
+    const normalizar = texto => String(texto ?? '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+    const filtrados = productos.filter(p =>
+        normalizar(p.nombre).includes(normalizar(busqueda.trim())) &&
+        (!categoriaFiltro || String(p.categoria_id) === categoriaFiltro) &&
+        (!tipoFiltro || p.tipo === tipoFiltro)
+    );
+    const totalPaginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
+    const paginaActual = Math.min(pagina, totalPaginas);
+    const inicio = (paginaActual - 1) * porPagina;
+    const visibles = filtrados.slice(inicio, inicio + porPagina);
+
+    function limpiarFiltros() {
+        setBusqueda('');
+        setCategoriaFiltro('');
+        setTipoFiltro('');
+        setPagina(1);
+    }
+
     if (!token) {
         return <Alert color="warning" className="m-4">Iniciá sesión para consultar los productos.</Alert>;
     }
@@ -337,41 +363,90 @@ export default function Productos({
                         )}
                     </div>
 
-                    <Table responsive hover className="tabla-og">
-                        <thead>
-                            <tr>
-                                <th>Producto</th>
-                                <th>Categoría</th>
-                                <th>Tipo</th>
-                                <th>Precio de venta</th>
-                                <th>Estado</th>
-                            </tr>
-                        </thead>
+                    <Row className="g-3 mb-3 align-items-end">
+                        <Col md="4">
+                            <Label for="buscarProducto">Buscar producto</Label>
+                            <Input id="buscarProducto" placeholder="Nombre del producto..."
+                                value={busqueda} onChange={e => { setBusqueda(e.target.value); setPagina(1); }} />
+                        </Col>
+                        <Col md="3">
+                            <Label for="filtroCategoria">Categoría</Label>
+                            <Input id="filtroCategoria" type="select" value={categoriaFiltro}
+                                onChange={e => { setCategoriaFiltro(e.target.value); setPagina(1); }}>
+                                <option value="">Todas</option>
+                                {categoriasProductos.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                            </Input>
+                        </Col>
+                        <Col md="3">
+                            <Label for="filtroTipo">Tipo</Label>
+                            <Input id="filtroTipo" type="select" value={tipoFiltro}
+                                onChange={e => { setTipoFiltro(e.target.value); setPagina(1); }}>
+                                <option value="">Todos</option>
+                                <option value="ELABORADO">Elaborados</option>
+                                <option value="REVENTA">Reventa</option>
+                            </Input>
+                        </Col>
+                        <Col md="2">
+                            <Button color="outline-dorado" className="w-100" onClick={limpiarFiltros}>Limpiar filtros</Button>
+                        </Col>
+                    </Row>
 
-                        <tbody>
-                            {productos.map(p => (
-                                <tr key={p.id}>
-                                    <td>{p.nombre}</td>
-                                    <td>{obtenerCategoria(p.categoria_id)}</td>
-                                    <td>
-                                        <Badge color={
-                                            p.tipo === 'ELABORADO'
-                                                ? 'menta'
-                                                : 'mostaza'
-                                        }>
-                                            {p.tipo}
-                                        </Badge>
-                                    </td>
-                                    <td>${Number(p.precio_venta).toFixed(2)}</td>
-                                    <td>
-                                        <Badge color={p.activo ? 'menta' : 'secondary'}>
-                                            {p.activo ? 'Activo' : 'Inactivo'}
-                                        </Badge>
-                                    </td>
-                                </tr>
+                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <span className="text-muted" aria-live="polite">{filtrados.length} productos encontrados</span>
+                        <div className="btn-group" role="group" aria-label="Vista del catálogo">
+                            <Button color={vista === 'tabla' ? 'primary' : 'outline-dorado'} aria-pressed={vista === 'tabla'} onClick={() => setVista('tabla')}>Tabla</Button>
+                            <Button color={vista === 'tarjetas' ? 'primary' : 'outline-dorado'} aria-pressed={vista === 'tarjetas'} onClick={() => setVista('tarjetas')}>Tarjetas</Button>
+                        </div>
+                    </div>
+
+                    {visibles.length === 0 ? (
+                        <div className="text-center py-4 text-muted">No se encontraron productos.</div>
+                    ) : vista === 'tabla' ? (
+                        <Table responsive hover className="tabla-og">
+                            <thead><tr><th>Producto</th><th>Categoría</th><th>Tipo</th><th>Precio de venta</th><th>Estado</th></tr></thead>
+                            <tbody>
+                                {visibles.map(p => (
+                                    <tr key={p.id}>
+                                        <td>{p.nombre}</td>
+                                        <td>{obtenerCategoria(p.categoria_id)}</td>
+                                        <td><Badge color={p.tipo === 'ELABORADO' ? 'menta' : 'mostaza'}>{p.tipo}</Badge></td>
+                                        <td>${Number(p.precio_venta).toFixed(2)}</td>
+                                        <td><Badge color={p.activo ? 'menta' : 'secondary'}>{p.activo ? 'Activo' : 'Inactivo'}</Badge></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </Table>
+                    ) : (
+                        <Row className="g-3">
+                            {visibles.map(p => (
+                                <Col key={p.id} xs="12" sm="6" lg="4" xl="3">
+                                    <Card className="h-100 tarjeta-dato">
+                                        <div className="d-flex align-items-center justify-content-center p-3 text-center"
+                                            style={{ background: 'var(--og-fondo, #F3F8F5)', minHeight: 110, color: 'var(--og-menta-texto, #2F6B52)' }}>
+                                            <span className="fw-semibold">{obtenerCategoria(p.categoria_id)}</span>
+                                        </div>
+                                        <CardBody className="d-flex flex-column gap-2">
+                                            <div><Badge color={p.tipo === 'ELABORADO' ? 'menta' : 'mostaza'}>{p.tipo}</Badge></div>
+                                            <h6>{p.nombre}</h6>
+                                            <div className="d-flex align-items-center justify-content-between mt-auto">
+                                                <span className="fs-5 fw-bold">${Number(p.precio_venta).toFixed(2)}</span>
+                                                <Badge color={p.activo ? 'menta' : 'secondary'}>{p.activo ? 'Activo' : 'Inactivo'}</Badge>
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
                             ))}
-                        </tbody>
-                    </Table>
+                        </Row>
+                    )}
+
+                    <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-3">
+                        <small className="text-muted">{filtrados.length ? `Mostrando ${inicio + 1}–${Math.min(inicio + porPagina, filtrados.length)} de ${filtrados.length}` : '0 resultados'}</small>
+                        <div className="d-flex align-items-center gap-2" aria-label="Paginación">
+                            <Button size="sm" color="outline-dorado" disabled={paginaActual <= 1} onClick={() => setPagina(paginaActual - 1)}>Anterior</Button>
+                            <small>Página {paginaActual} de {totalPaginas}</small>
+                            <Button size="sm" color="outline-dorado" disabled={paginaActual >= totalPaginas} onClick={() => setPagina(paginaActual + 1)}>Siguiente</Button>
+                        </div>
+                    </div>
                 </CardBody>
             </Card>
 
