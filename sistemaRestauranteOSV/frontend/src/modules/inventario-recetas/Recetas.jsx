@@ -77,7 +77,7 @@ export default function Recetas({
         setError('');
         setMensaje('');
         const producto = elaborados.find(p => String(p.id) === id);
-        cargarReceta(producto?.Receta);
+        cargarReceta(producto?.Receta ?? producto?.Recetum);
     }
 
     function agregarIngrediente() {
