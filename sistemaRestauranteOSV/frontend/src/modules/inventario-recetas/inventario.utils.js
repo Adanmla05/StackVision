@@ -1,5 +1,5 @@
 export function tieneStockBajo(item) {
-    return item.stock_actual <= item.stock_minimo;
+    return Number(item.stock_actual) <= Number(item.stock_minimo);
 }
 
 export function obtenerAlertas(inventario) {
