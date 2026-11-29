@@ -34,23 +34,33 @@ const validarVenta = (req, res, next) => {
   const datos = req.body;
 
   if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
-    return res.status(400).json({ mensaje: 'Los datos de la venta deben enviarse como un objeto.' });
+    return res.status(400).json({ error: 'Los datos de la venta deben enviarse como un objeto.' });
   }
 
   // El cliente solo envía turno, cliente, tipo de documento, cantidades y pagos.
-  validarPropiedades(datos, ['turno_id', 'cliente_id', 'tipo_documento_id', 'detalles', 'pagos'], 'Venta', errores);
+  const formatoPOS = 'items' in datos || 'tipo_documento' in datos;
+  const camposVenta = formatoPOS
+    ? ['sucursal_id', 'turno_id', 'cliente_id', 'tipo_documento', 'items', 'pagos']
+    : ['turno_id', 'cliente_id', 'tipo_documento_id', 'detalles', 'pagos'];
+  validarPropiedades(datos, camposVenta, 'Venta', errores);
+  const detalles = formatoPOS ? datos.items : datos.detalles;
 
   if (!esEnteroPositivo(datos.turno_id)) errores.push('turno_id debe ser un entero positivo.');
   if (datos.cliente_id !== undefined && datos.cliente_id !== null && !esEnteroPositivo(datos.cliente_id)) {
     errores.push('cliente_id debe ser un entero positivo o null.');
   }
-  if (!esEnteroPositivo(datos.tipo_documento_id)) errores.push('tipo_documento_id debe ser un entero positivo.');
+  if (formatoPOS) {
+    if (!esEnteroPositivo(datos.sucursal_id)) errores.push('sucursal_id debe ser un entero positivo.');
+    if (!['FACTURA', 'CCF'].includes(datos.tipo_documento)) errores.push('tipo_documento debe ser FACTURA o CCF.');
+  } else if (!esEnteroPositivo(datos.tipo_documento_id)) {
+    errores.push('tipo_documento_id debe ser un entero positivo.');
+  }
 
-  if (!Array.isArray(datos.detalles) || datos.detalles.length === 0) {
+  if (!Array.isArray(detalles) || detalles.length === 0) {
     errores.push('La venta debe contener al menos un detalle.');
   } else {
-    if (datos.detalles.length > 100) errores.push('La venta no puede contener más de 100 detalles.');
-    datos.detalles.forEach((detalle, indice) => {
+    if (detalles.length > 100) errores.push('La venta no puede contener más de 100 detalles.');
+    detalles.forEach((detalle, indice) => {
       const etiqueta = `Detalle ${indice + 1}`;
       if (!detalle || typeof detalle !== 'object' || Array.isArray(detalle)) {
         errores.push(`${etiqueta}: formato inválido.`);
@@ -72,8 +82,11 @@ const validarVenta = (req, res, next) => {
         errores.push(`${etiqueta}: formato inválido.`);
         return;
       }
-      validarPropiedades(pago, ['metodo_pago_id', 'monto', 'referencia'], etiqueta, errores);
-      if (!esEnteroPositivo(pago.metodo_pago_id)) errores.push(`${etiqueta}: metodo_pago_id debe ser un entero positivo.`);
+      validarPropiedades(pago, [formatoPOS ? 'metodo' : 'metodo_pago_id', 'monto', 'referencia'], etiqueta, errores);
+      if (formatoPOS && !['EFECTIVO', 'TARJETA', 'BITCOIN', 'CHIVO'].includes(pago.metodo)) {
+        errores.push(etiqueta + ': método de pago inválido.');
+      }
+      if (!formatoPOS && !esEnteroPositivo(pago.metodo_pago_id)) errores.push(`${etiqueta}: metodo_pago_id debe ser un entero positivo.`);
       if (!esDecimalPositivo(pago.monto, 2)) errores.push(`${etiqueta}: monto debe ser positivo y tener máximo 2 decimales.`);
       if (pago.referencia !== undefined && pago.referencia !== null &&
           (typeof pago.referencia !== 'string' || pago.referencia.length > 100)) {
@@ -83,7 +96,7 @@ const validarVenta = (req, res, next) => {
   }
 
   if (errores.length) {
-    return res.status(400).json({ mensaje: 'Los datos de la venta contienen errores.', errores });
+    return res.status(400).json({ error: 'Los datos de la venta contienen errores.', errores });
   }
   return next();
 };
