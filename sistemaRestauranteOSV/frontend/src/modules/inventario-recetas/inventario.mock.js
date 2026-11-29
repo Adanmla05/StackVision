@@ -103,3 +103,45 @@ export const insumosPrueba = [
         activo: true
     }
 ];
+
+export const categoriasProductosPrueba = [
+    { id: 3, nombre: 'Bebidas', tipo: 'PRODUCTO' },
+    { id: 4, nombre: 'Productos empacados', tipo: 'PRODUCTO' }
+];
+
+insumosPrueba.push({
+    id: 5,
+    nombre: 'Agua embotellada',
+    categoria_id: 1,
+    unidad_id: 3,
+    costo_promedio: 0.35,
+    activo: true
+});
+
+export const productosPrueba = [
+    {
+        id: 1,
+        nombre: 'Latte Grande',
+        categoria_id: 3,
+        precio_venta: 3.50,
+        tipo: 'ELABORADO',
+        item_id: null,
+        activo: true,
+        ingredientes: [
+            { item_id: 1, cantidad: 18 },
+            { item_id: 2, cantidad: 250 },
+            { item_id: 3, cantidad: 1 },
+            { item_id: 4, cantidad: 1 }
+        ]
+    },
+    {
+        id: 2,
+        nombre: 'Agua embotellada',
+        categoria_id: 4,
+        precio_venta: 1.00,
+        tipo: 'REVENTA',
+        item_id: 5,
+        activo: true,
+        ingredientes: []
+    }
+];
