@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "reactstrap";
-import { dinero, desglosar, metodos, centavos } from "./caja.js";
-import { registrarVenta } from "./api";
+import { dinero, desglosar, metodos, centavos } from "./ventas-caja/caja.js";
+import { registrarVenta } from "./services/ventasCaja.service.js";
 
 export default function Pos({
   turno,
