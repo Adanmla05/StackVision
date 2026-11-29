@@ -18,6 +18,98 @@ const formularioInicial = {
     ingredientes: []
 };
 
+// Fotografías locales compartidas por el grupo 2. No requieren una API de imágenes.
+function obtenerFotoProducto(producto, categoria) {
+    const normalizar = valor => String(valor ?? '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const nombre = normalizar(producto.nombre);
+    const grupo = normalizar(categoria);
+
+    // Las fotos específicas tienen prioridad sobre las de categoría.
+    const fotosEspecificas = [
+        [/^agua(?:\s|$)/, 'agua.webp'],
+        [/nachos/, 'nachos.webp'],
+        [/guacamol/, 'guacamol.webp'],
+        [/tamarindo/, 'tamarindo.webp'],
+        [/cafe con leche/, 'cafe-leche.webp'],
+        [/jugo.*naranja|jugo del valle/, 'jugo.webp']
+    ];
+    const fotoEspecifica = fotosEspecificas.find(([patron]) => patron.test(nombre.trim()))?.[1];
+    if (fotoEspecifica) return fotoEspecifica;
+    if (producto.tipo === 'REVENTA') return 'empacados.webp';
+
+    const fotosPorNombre = [
+        [/pupusa/, 'pupusas.webp'],
+        [/americano/, 'americano.webp'],
+        [/latte|cappuccino|capuchino/, 'latte.webp'],
+        [/horchata/, 'horchata.webp'],
+        [/limonada/, 'limonada.webp'],
+        [/empanada/, 'empanada.webp'],
+        [/yuca/, 'yuca.webp'],
+        [/sopa|caldo/, 'sopa.webp'],
+        [/desayuno|omelette|huevos|platanos fritos/, 'desayuno.webp'],
+        [/ejecutivo|almuerzo|casamiento|arroz con camarones|bistec encebollado/, 'almuerzo.webp'],
+        [/ceviche|camaron|marisc|pescado|curvina/, 'mariscos.webp'],
+        [/parrill|churrasco|puyazo|asada|asado|pechuga de pollo|lomo de cerdo|choripan|pinchos/, 'parrilla.webp'],
+        [/bebida fria|cafe frio|cafe helado|frappe|smoothie|fresco|batido/, 'frio.webp']
+    ];
+    const fotosPorCategoria = [
+        [/pupusa/, 'pupusas.webp'],
+        [/desayuno/, 'desayuno.webp'],
+        [/sopa/, 'sopa.webp'],
+        [/marisc/, 'mariscos.webp'],
+        [/parrill|carnes/, 'parrilla.webp'],
+        [/almuerzo|ejecutivo/, 'almuerzo.webp'],
+        [/bebidas frias/, 'frio.webp'],
+        [/empacad/, 'empacados.webp']
+    ];
+    return fotosPorNombre.find(([patron]) => patron.test(nombre))?.[1]
+        || fotosPorCategoria.find(([patron]) => patron.test(grupo))?.[1]
+        || null;
+}
+
+function FotoProducto({ producto, categoria }) {
+    const archivo = obtenerFotoProducto(producto, categoria);
+    const [fotoFallida, setFotoFallida] = useState(null);
+    const mostrarFoto = archivo && fotoFallida !== archivo;
+    const base = import.meta.env.BASE_URL || '/';
+
+    return (
+        <div style={{
+            width: '100%',
+            aspectRatio: '3 / 2',
+            position: 'relative',
+            overflow: 'hidden',
+            background: 'var(--og-fondo, #F3F8F5)',
+            flexShrink: 0
+        }}>
+            {mostrarFoto ? (
+                <img
+                    src={`${base}photos/${archivo}`}
+                    alt={`Imagen de referencia de ${producto.nombre}`}
+                    loading="lazy"
+                    decoding="async"
+                    style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        objectPosition: 'center',
+                        display: 'block'
+                    }}
+                    onError={() => setFotoFallida(archivo)}
+                />
+            ) : (
+                <div className="d-flex flex-column align-items-center justify-content-center text-center p-3"
+                    style={{ position: 'absolute', inset: 0, color: 'var(--og-menta-texto, #2F6B52)' }}>
+                    <small>Sin fotografía disponible</small>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function Productos({
     token,
     usuario,
@@ -353,8 +445,8 @@ export default function Productos({
             <Card>
                 <CardBody>
 
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                        <h5>Catálogo de productos</h5>
+                    <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                        <h5 className="mb-0">Catálogo de productos</h5>
 
                         {puedeCrear && (
                             <Button color="cta" onClick={abrirModal}>
@@ -417,26 +509,25 @@ export default function Productos({
                             </tbody>
                         </Table>
                     ) : (
-                        <Row className="g-3">
+                        <div className="d-grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, max(240px, calc((100% - 3rem) / 4))), 1fr))', maxWidth: '1488px' }}>
                             {visibles.map(p => (
-                                <Col key={p.id} xs="12" sm="6" lg="4" xl="3">
-                                    <Card className="h-100 tarjeta-dato">
-                                        <div className="d-flex align-items-center justify-content-center p-3 text-center"
-                                            style={{ background: 'var(--og-fondo, #F3F8F5)', minHeight: 110, color: 'var(--og-menta-texto, #2F6B52)' }}>
-                                            <span className="fw-semibold">{obtenerCategoria(p.categoria_id)}</span>
-                                        </div>
-                                        <CardBody className="d-flex flex-column gap-2">
+                                <div key={p.id}>
+                                    <Card className="h-100 shadow-sm rounded-3 overflow-hidden border"
+                                        style={{ width: '100%' }}>
+                                        <FotoProducto producto={p} categoria={obtenerCategoria(p.categoria_id)} />
+                                        <CardBody className="d-flex flex-column gap-2 p-3">
                                             <div><Badge color={p.tipo === 'ELABORADO' ? 'menta' : 'mostaza'}>{p.tipo}</Badge></div>
-                                            <h6>{p.nombre}</h6>
-                                            <div className="d-flex align-items-center justify-content-between mt-auto">
-                                                <span className="fs-5 fw-bold">${Number(p.precio_venta).toFixed(2)}</span>
+                                            <h5 className="mb-0 fw-semibold text-break">{p.nombre}</h5>
+                                            <small className="text-muted">{obtenerCategoria(p.categoria_id)}</small>
+                                            <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-auto pt-2 border-top">
+                                                <span className="fs-4 fw-bold texto-neto">${Number(p.precio_venta).toFixed(2)}</span>
                                                 <Badge color={p.activo ? 'menta' : 'secondary'}>{p.activo ? 'Activo' : 'Inactivo'}</Badge>
                                             </div>
                                         </CardBody>
                                     </Card>
-                                </Col>
+                                </div>
                             ))}
-                        </Row>
+                        </div>
                     )}
 
                     <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-3">
