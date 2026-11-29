@@ -48,7 +48,8 @@ const ajustarInventario = async (sucursalId, itemId, datos, usuarioId) => {
   if (!item || !item.activo) throw new ErrorNegocio('Insumo inexistente o inactivo.', 404);
   const tipo = String(datos.tipo || '').toUpperCase();
   if (!['ENTRADA', 'SALIDA', 'AJUSTE', 'MERMA', 'DEVOLUCION'].includes(tipo)) throw new ErrorNegocio('Tipo permitido: ENTRADA, SALIDA, AJUSTE, MERMA o DEVOLUCION.');
-  const cantidad = decimal(datos.cantidad, 'Cantidad');
+  // Un AJUSTE fija el stock contado; contar cero existencias es válido.
+  const cantidad = decimal(datos.cantidad, 'Cantidad', 3, tipo === 'AJUSTE');
   const minimo = datos.stock_minimo === undefined ? undefined : decimal(datos.stock_minimo, 'Stock mínimo', 3, true);
   const referencia = String(datos.referencia || 'AJUSTE MANUAL').trim();
   if (!referencia || referencia.length > 80) throw new ErrorNegocio('Referencia inválida.');
@@ -125,6 +126,58 @@ const reemplazarReceta = async (productoId, datos) => {
     return Receta.findByPk(receta.id, { include: [RecetaDetalle], transaction });
   });
 };
+const actualizarProducto = async (productoId, datos) => {
+  if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw new ErrorNegocio('Datos inválidos.');
+  const permitidos = ['nombre', 'precio_venta', 'categoria_id', 'activo'];
+  const extra = Object.keys(datos).find(k => !permitidos.includes(k));
+  if (extra) throw new ErrorNegocio(`La propiedad '${extra}' no se puede modificar.`);
+  const producto = await Producto.findByPk(id(productoId));
+  if (!producto) throw new ErrorNegocio('Producto inexistente.', 404);
+  const cambios = {};
+  if (datos.nombre !== undefined) {
+    if (typeof datos.nombre !== 'string' || !datos.nombre.trim() || datos.nombre.length > 120) throw new ErrorNegocio('Nombre de producto inválido.');
+    cambios.nombre = datos.nombre.trim();
+  }
+  if (datos.precio_venta !== undefined) cambios.precio_venta = decimal(datos.precio_venta, 'Precio de venta', 2);
+  if (datos.categoria_id !== undefined) {
+    if (!(await Categoria.findByPk(id(datos.categoria_id)))) throw new ErrorNegocio('Categoría inexistente.');
+    cambios.categoria_id = Number(datos.categoria_id);
+  }
+  if (datos.activo !== undefined) {
+    if (typeof datos.activo !== 'boolean') throw new ErrorNegocio('activo debe ser verdadero o falso.');
+    if (datos.activo && producto.tipo === 'ELABORADO') {
+      const receta = await Receta.findOne({ where: { producto_id: producto.id } });
+      const lineas = receta ? await RecetaDetalle.count({ where: { receta_id: receta.id } }) : 0;
+      if (!lineas) throw new ErrorNegocio('No se puede activar un producto elaborado sin receta.', 409);
+    }
+    cambios.activo = datos.activo;
+  }
+  if (!Object.keys(cambios).length) throw new ErrorNegocio('No hay cambios que aplicar.');
+  return producto.update(cambios);
+};
+// Menú para el POS: productos activos con unidades vendibles en la sucursal (sin consultas por producto).
+const menuSucursal = async sucursalId => {
+  await validarSucursal(sucursalId);
+  const [productos, recetas, detalles, stock] = await Promise.all([
+    Producto.findAll({ where: { activo: true }, include: [Categoria], order: [['categoria_id', 'ASC'], ['nombre', 'ASC']] }),
+    Receta.findAll(),
+    RecetaDetalle.findAll(),
+    InventarioSucursal.findAll({ where: { sucursal_id: id(sucursalId) } })
+  ]);
+  const existencias = new Map(stock.map(r => [Number(r.item_id), enteroMil(r.stock_actual)]));
+  const recetaDe = new Map(recetas.map(r => [Number(r.producto_id), Number(r.id)]));
+  const lineasDe = new Map();
+  for (const d of detalles) lineasDe.set(Number(d.receta_id), [...(lineasDe.get(Number(d.receta_id)) || []), d]);
+  return productos.map(p => {
+    const requeridos = p.tipo === 'REVENTA'
+      ? [{ item_id: p.item_id, cantidad: 1 }]
+      : (lineasDe.get(recetaDe.get(Number(p.id))) || []);
+    const posibles = requeridos.length
+      ? Math.min(...requeridos.map(l => Math.floor((existencias.get(Number(l.item_id)) || 0) / enteroMil(l.cantidad))))
+      : 0;
+    return { ...p.toJSON(), unidades_posibles: posibles, disponible: posibles > 0 };
+  });
+};
 const disponibilidad = async (productoId, sucursalId) => {
   await validarSucursal(sucursalId);
   const producto = await Producto.findByPk(id(productoId), { include: [{ model: Receta, include: [RecetaDetalle] }] });
@@ -141,4 +194,4 @@ const disponibilidad = async (productoId, sucursalId) => {
   }
   return { producto_id: producto.id, sucursal_id: Number(sucursalId), unidades_posibles: detalles.length ? Math.min(...detalles.map(x => x.unidades_posibles)) : 0, ingredientes: detalles };
 };
-module.exports = { ErrorNegocio, listarCatalogos, listarItems, crearItem, listarInventario, listarAlertas, ajustarInventario, fijarMinimo, movimientos, listarProductos, guardarProducto, reemplazarReceta, disponibilidad };
+module.exports = { ErrorNegocio, listarCatalogos, listarItems, crearItem, listarInventario, listarAlertas, ajustarInventario, fijarMinimo, movimientos, listarProductos, guardarProducto, reemplazarReceta, actualizarProducto, menuSucursal, disponibilidad };
