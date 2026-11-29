@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Button } from "reactstrap";
-import { enviar } from "./services/ventasCaja.service.js";
-import { centavos, dinero } from "./ventas-caja/caja.js";
+import { enviar } from "../../services/ventasCaja.service.js";
+import { centavos, dinero } from "../ventas-caja/caja.js";
 const usd = (x) => dinero(Math.round(Number(x) * 100));
 const hora = (x) => new Date(x).toLocaleString("es-SV");
 function CierreAnterior({ t, token }) {
