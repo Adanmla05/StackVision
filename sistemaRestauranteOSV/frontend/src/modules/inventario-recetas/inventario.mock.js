@@ -57,3 +57,49 @@ existenciasPrueba.push(
         stock_minimo: 1000
     }
 );
+
+export const categoriasPrueba = [
+    { id: 1, nombre: 'Insumos', tipo: 'INSUMO' },
+    { id: 2, nombre: 'Empaques', tipo: 'INSUMO' }
+];
+
+export const unidadesPrueba = [
+    { id: 1, nombre: 'Gramos', abreviatura: 'g' },
+    { id: 2, nombre: 'Mililitros', abreviatura: 'ml' },
+    { id: 3, nombre: 'Unidades', abreviatura: 'und' }
+];
+
+export const insumosPrueba = [
+    {
+        id: 1,
+        nombre: 'Café de especialidad',
+        categoria_id: 1,
+        unidad_id: 1,
+        costo_promedio: 0.025,
+        activo: true
+    },
+    {
+        id: 2,
+        nombre: 'Leche entera',
+        categoria_id: 1,
+        unidad_id: 2,
+        costo_promedio: 0.002,
+        activo: true
+    },
+    {
+        id: 3,
+        nombre: 'Vasos 16 oz',
+        categoria_id: 2,
+        unidad_id: 3,
+        costo_promedio: 0.15,
+        activo: true
+    },
+    {
+        id: 4,
+        nombre: 'Tapaderas',
+        categoria_id: 2,
+        unidad_id: 3,
+        costo_promedio: 0.08,
+        activo: true
+    }
+];
