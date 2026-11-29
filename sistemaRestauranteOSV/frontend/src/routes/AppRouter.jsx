@@ -2,8 +2,13 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from '../components/common/Layout';
 import NoEncontrado from '../components/NoEncontrado';
 
+// Rutas del modulo Compras y Proveedores
+import { comprasRoutes } from '../modules/compras/compras.routes';
+
 // Cada módulo exporta su arreglo de rutas; aquí solo se juntan (una línea por módulo)
-const rutasModulos = [];
+const rutasModulos = [
+  ...comprasRoutes
+];
 
 export default function AppRouter() {
   return (
