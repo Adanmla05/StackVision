@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from '../components/common/Layout';
-import NoEncontrado from '../components/common/NoEncontrado';
+import NoEncontrado from '../components/NoEncontrado';
 
 // Cada módulo exporta su arreglo de rutas; aquí solo se juntan (una línea por módulo)
 const rutasModulos = [];
