@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, Badge, Button, ButtonGroup, Card, CardBody, Col, Row, Table } from 'reactstrap';
-import Cargando from '../../../components/common/Cargando';
-import MensajeError from '../../../components/common/MensajeError';
-import { useApi } from '../../../hooks/useApi';
-import { cambiarEstadoPlanilla, obtenerPlanilla } from '../../../services/rrhh.service';
-import { dinero } from '../../../utils/formato';
-import BoletaPago from '../components/BoletaPago';
-import { COLOR_ESTADO, fechaCorta, nombrePeriodo } from '../rrhh.utils';
+import Cargando from '../../components/Cargando';
+import MensajeError from '../../components/MensajeError';
+import { useApi } from '../../hooks/useApi';
+import { cambiarEstadoPlanilla, obtenerPlanilla } from '../../services/rrhh.service';
+import { dinero } from '../../utils/formato';
+import BoletaPago from '../rrhh/components/BoletaPago';
+import { COLOR_ESTADO, fechaCorta, nombrePeriodo } from '../rrhh/rrhh.utils';
 
 export default function PlanillaDetallePage() {
   const { id } = useParams();
