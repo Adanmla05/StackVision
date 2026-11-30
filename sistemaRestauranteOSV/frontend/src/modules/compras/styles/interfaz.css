@@ -1,0 +1,10 @@
+/* Complemento local: conserva compras.css y no modifica tema.css. */
+.compras-modulo .compras-cargando { display:flex; align-items:center; gap:.65rem; padding:1rem; background:#e8f3ee; border-radius:.65rem; margin-bottom:1rem; }
+.compras-modulo .compras-error { border-left:4px solid var(--rojo,#E63726); }
+.compras-modulo .compras-tabla-vacia { text-align:center; padding:2.25rem 1rem; color:#596960; }
+.compras-modulo .compras-filtros { background:#f5f8f6; border-radius:.7rem; padding:1rem; margin-bottom:1rem; }
+.compras-modulo .compras-filtros .form-control, .compras-modulo .compras-filtros .form-select { border-radius:1.2rem; }
+.compras-modulo .compras-acciones { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+.compras-modulo .compras-datos { row-gap:1rem; }
+.compras-modulo .form-label { font-weight:600; }
+.compras-modulo .compras-nota { color:#52645a; font-size:.9rem; }

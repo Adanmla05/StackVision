@@ -1,3 +1,5 @@
+import { cerrarSesion, obtenerSesion } from './sesion';
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 
 export class ApiError extends Error {
@@ -18,6 +20,8 @@ export async function request(ruta, { method = 'GET', body, params } = {}) {
   }
 
   const opciones = { method, headers: {} };
+  const token = obtenerSesion()?.token;
+  if (token) opciones.headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) {
     opciones.headers['Content-Type'] = 'application/json';
     opciones.body = JSON.stringify(body);
@@ -38,8 +42,9 @@ export async function request(ruta, { method = 'GET', body, params } = {}) {
     datos = null;
   }
 
+  if (respuesta.status === 401 && token) cerrarSesion(); // token vencido o inválido: vuelve al login
   if (!respuesta.ok) {
-    throw new ApiError(datos?.error ?? `Error ${respuesta.status}`, respuesta.status);
+    throw new ApiError(datos?.error ?? datos?.mensaje ?? `Error ${respuesta.status}`, respuesta.status);
   }
   return datos;
 }
