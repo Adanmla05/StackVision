@@ -117,3 +117,4 @@ body { background: var(--og-fondo); }
 
 .barra-og { background: var(--og-tinta); border-bottom: 4px solid var(--og-menta); }
 .bg-menta-oscuro { background-color: var(--og-menta-texto) !important; color: #fff !important; }
+.bg-menta-oscuro { background-color: var(--og-menta-texto) !important; color: #fff !important; }
