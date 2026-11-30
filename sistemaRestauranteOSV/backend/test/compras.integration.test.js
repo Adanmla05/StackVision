@@ -10,8 +10,8 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
   const sequelize = require('../src/config/database');
   const { QueryTypes } = require('sequelize');
   const { Compra, Proveedor, Sucursal, CuentaPorPagar, PagoProveedor, MetodoPago, TipoDocumento } = require('../src/models');
-  const { crearCuentaPorPagar, obtenerCuentaPagar } = require('../src/modules/compras/cuentasPorPagar.service');
-  const { ErrorCuenta, hoyLocal, calcularVencimiento } = require('../src/modules/compras/cuentasPorPagar.validator');
+  const { crearCuentaPorPagar, obtenerCuentaPagar } = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.service');
+  const { ErrorCuenta, hoyLocal, calcularVencimiento } = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.validator');
   const app = require('../src/app');
   const jwt = require('jsonwebtoken');
   const marca = 'CXP-TEST-' + randomUUID();
@@ -32,9 +32,9 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
     });
     return { status: response.status, data: await response.json() };
   }
-  const rutaCuenta = (id) => '/api/compras/cuentas-pagar/' + id;
-  const abonar = (id, monto, extras = {}) => peticion(rutaCuenta(id) + '/pagar', {
-    method: 'PUT',
+  const rutaCuenta = (id) => '/api/cuentas-por-pagar/' + id;
+  const abonar = (id, monto, extras = {}) => peticion(rutaCuenta(id) + '/pagos', {
+    method: 'POST',
     body: { monto, metodo_pago_id: fixtures.metodo.id, referencia: marca, ...extras }
   });
   function datosCompra(extras = {}) {

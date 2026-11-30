@@ -11,7 +11,8 @@
     "test:pos:sql": "node --test test/pos.sql.test.js",
     "test:compras": "node --test test/compras.test.js",
     "test:compras:sql": "node --test test/compras.sql.test.js test/compras.integration.test.js",
-    "db:migrate": "sequelize-cli db:migrate"
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:seed": "sequelize-cli db:seed:all"
   },
   "keywords": [],
   "author": "",

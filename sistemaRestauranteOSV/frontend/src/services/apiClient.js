@@ -18,6 +18,10 @@ export async function request(ruta, { method = 'GET', body, params } = {}) {
   }
 
   const opciones = { method, headers: {} };
+  const token = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('token') : null;
+  if (token) {
+    opciones.headers.Authorization = `Bearer ${token}`;
+  }
   if (body !== undefined) {
     opciones.headers['Content-Type'] = 'application/json';
     opciones.body = JSON.stringify(body);
