@@ -1,4 +1,3 @@
-
 // Configuración de la conexión con SQL Server
 
 const { Sequelize, DataTypes } = require('sequelize'); // Importa Sequelize
