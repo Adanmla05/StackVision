@@ -1,1 +1,0 @@
-// donde se van a Listar facturas, consultar detalles, registrar compras y consultar catálogos
