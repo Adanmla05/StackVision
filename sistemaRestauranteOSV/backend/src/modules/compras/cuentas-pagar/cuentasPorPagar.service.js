@@ -2,13 +2,18 @@
 
 const { QueryTypes } = require('sequelize');
 const sequelize = require('../../../config/database');
+const { Proveedor, CuentaPorPagar } = require('../../../models');
 const {
   ErrorCuenta,
   validarId,
   aCentavos,
   aDecimal,
-  hoyLocal
+  hoyLocal,
+  calcularVencimiento,
+  validarReferencia
 } = require('./cuentasPorPagar.validator');
+
+const fechaTexto = (fecha) => (fecha instanceof Date ? fecha.toISOString().slice(0, 10) : String(fecha).slice(0, 10));
 
 const estadoSQL = `CASE
   WHEN cp.saldo = 0 THEN 'PAGADA'
@@ -38,6 +43,67 @@ const relaciones = `
   INNER JOIN [proveedores] p ON p.id = c.proveedor_id
   INNER JOIN [sucursales] s ON s.id = c.sucursal_id
 `;
+
+const crearCuentaPorPagar = async (compraId, { transaction } = {}) => {
+  validarId(compraId, 'compra_id');
+  if (!transaction || transaction.finished) {
+    throw new ErrorCuenta('La cuenta debe crearse dentro de la transacción de compra.', 409);
+  }
+
+  // Bloquear la compra serializa intentos de crear la misma cuenta.
+  const [compra] = await sequelize.query(
+    `
+    SELECT
+      CAST(id AS VARCHAR(20)) AS id,
+      proveedor_id,
+      condicion,
+      CONVERT(CHAR(10), fecha, 23) AS fecha,
+      CAST(total AS VARCHAR(30)) AS total
+    FROM [compras] WITH (UPDLOCK, HOLDLOCK)
+    WHERE id = :compraId;
+    `,
+    {
+      replacements: { compraId: String(compraId) },
+      type: QueryTypes.SELECT,
+      transaction
+    }
+  );
+
+  if (!compra) {
+    throw new ErrorCuenta('La compra no existe.', 404);
+  }
+  if (compra.condicion === 'CONTADO') {
+    return null;
+  }
+  if (compra.condicion !== 'CREDITO') {
+    throw new ErrorCuenta('La condición de compra no es válida.', 400);
+  }
+
+  const existente = await CuentaPorPagar.findOne({ where: { compra_id: compra.id }, transaction });
+  if (existente) {
+    return existente;
+  }
+
+  const proveedor = await Proveedor.findByPk(compra.proveedor_id, { transaction });
+  if (!proveedor) {
+    throw new ErrorCuenta('El proveedor no existe.', 404);
+  }
+
+  const monto = aDecimal(aCentavos(compra.total));
+  const fecha = fechaTexto(compra.fecha);
+  const vencimiento = calcularVencimiento(fecha, proveedor.dias_credito);
+
+  return CuentaPorPagar.create(
+    {
+      compra_id: compra.id,
+      monto_original: monto,
+      saldo: monto,
+      fecha_vencimiento: vencimiento,
+      estado: vencimiento < hoyLocal() ? 'VENCIDA' : 'PENDIENTE'
+    },
+    { transaction }
+  );
+};
 
 const listarCuentasPagar = async (filtros = {}) => {
   const where = [];
@@ -118,16 +184,14 @@ const obtenerCuentaPagar = async (id) => {
     }
   );
 
-  return { ...cuenta, pagos };
+  return { ...cuenta, fecha_vencimiento: fechaTexto(cuenta.fecha_vencimiento), pagos };
 };
 
 const pagarCuenta = async (id, datos) => {
   const cuentaId = validarId(id);
   const montoCentavos = aCentavos(datos.monto);
   const metodoPagoId = Number(validarId(datos.metodo_pago_id, 'metodo_pago_id', 2147483647n));
-  const referencia = datos.referencia && String(datos.referencia).trim() !== ''
-    ? String(datos.referencia).trim()
-    : null;
+  const referencia = validarReferencia(datos.referencia);
 
   return sequelize.transaction(async (transaction) => {
     // Bloqueo pesimista en SQL Server para serializar pagos concurrentes sobre la misma cuenta
@@ -207,7 +271,7 @@ const pagarCuenta = async (id, datos) => {
     const nuevoSaldoDecimal = aDecimal(nuevoSaldoCentavos);
     const nuevoEstado = nuevoSaldoCentavos === 0n
       ? 'PAGADA'
-      : (cuenta.fecha_vencimiento < hoyLocal() ? 'VENCIDA' : 'PENDIENTE');
+      : (fechaTexto(cuenta.fecha_vencimiento) < hoyLocal() ? 'VENCIDA' : 'PENDIENTE');
 
     await sequelize.query(
       `
@@ -239,6 +303,7 @@ const pagarCuenta = async (id, datos) => {
 };
 
 module.exports = {
+  crearCuentaPorPagar,
   listarCuentasPagar,
   obtenerCuentaPagar,
   pagarCuenta

@@ -45,6 +45,38 @@ function hoyLocal() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/El_Salvador' }).format(new Date());
 }
 
+function calcularVencimiento(fecha, dias) {
+  if (
+    typeof fecha !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
+    !Number.isInteger(dias) ||
+    dias < 0 ||
+    dias > 32767
+  ) {
+    throw new ErrorCuenta('La fecha o los días de crédito no son válidos.', 400);
+  }
+  const dia = new Date(`${fecha}T00:00:00.000Z`);
+  if (!Number.isFinite(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha || fecha < '0001-01-01') {
+    throw new ErrorCuenta('La fecha de compra no es válida.', 400);
+  }
+  dia.setUTCDate(dia.getUTCDate() + dias);
+  if (dia.getUTCFullYear() > 9999) {
+    throw new ErrorCuenta('El vencimiento supera el rango de SQL Server.', 400);
+  }
+  return dia.toISOString().slice(0, 10);
+}
+
+function validarReferencia(referencia) {
+  if (referencia !== undefined && referencia !== null && typeof referencia !== 'string') {
+    throw new ErrorCuenta('La referencia debe ser texto.', 400);
+  }
+  const limpia = referencia ? referencia.trim() : null;
+  if (limpia && limpia.length > 100) {
+    throw new ErrorCuenta('La referencia admite hasta 100 caracteres.', 400);
+  }
+  return limpia || null;
+}
+
 const validarPagoMiddleware = (req, res, next) => {
   try {
     validarId(req.params.id, 'cuenta_id');
@@ -54,13 +86,7 @@ const validarPagoMiddleware = (req, res, next) => {
     }
     aCentavos(datos.monto);
     validarId(datos.metodo_pago_id, 'metodo_pago_id', 2147483647n);
-
-    if (datos.referencia !== undefined && datos.referencia !== null && typeof datos.referencia !== 'string') {
-      throw new ErrorCuenta('La referencia debe ser texto.', 400);
-    }
-    if (datos.referencia && datos.referencia.trim().length > 100) {
-      throw new ErrorCuenta('La referencia admite hasta 100 caracteres.', 400);
-    }
+    validarReferencia(datos.referencia);
     return next();
   } catch (error) {
     return res.status(error.estado || 400).json({ error: error.message });
@@ -73,5 +99,7 @@ module.exports = {
   aCentavos,
   aDecimal,
   hoyLocal,
+  calcularVencimiento,
+  validarReferencia,
   validarPagoMiddleware
 };
