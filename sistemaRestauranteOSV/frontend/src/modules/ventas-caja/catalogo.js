@@ -1,28 +1,16 @@
-import { centavos } from "./caja.js";
-const fotos = {
-  1: "pupusas",
-  2: "desayuno",
-  3: "parrilla",
-  4: "mariscos",
-  5: "sopa",
-  6: "almuerzo",
-  7: "yuca",
-  8: "horchata",
-  9: "empacados",
-  10: "empanada",
-};
+import { centavos } from "../pages/ventas-caja/caja.js";
 export function tarjeta(p) {
-  let foto = fotos[p.categoria_id];
-  if (/americano/i.test(p.nombre)) foto = "americano";
-  if (/café con leche/i.test(p.nombre)) foto = "latte";
-  if (/tamarindo/i.test(p.nombre)) foto = "frio";
-  if (/limonada/i.test(p.nombre)) foto = "limonada";
+  const nombreFoto = p.nombre.normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
   return {
     id: p.id,
     nombre: p.nombre,
     grupo: p.Categoria?.nombre || p.Categorium?.nombre || p.tipo,
     centavos: centavos(p.precio_venta),
-    foto,
+    foto: "productos/" + nombreFoto,
     stock: Number(p.unidades_posibles),
   };
 }
