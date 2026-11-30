@@ -6,6 +6,16 @@ import { cerrarSesion } from '../services/sesion';
 
 // Menú principal: cada módulo agrega su grupo de enlaces (y los roles que lo ven)
 export const menus = [
+    {
+    titulo: 'Compras',
+    roles: ['ADMIN', 'GERENTE', 'BODEGUERO'],
+    enlaces: [
+      ['Resumen', '/compras'],
+      ['Proveedores', '/compras/proveedores'],
+      ['Facturas', '/compras/facturas'],
+      ['Cuentas por pagar', '/compras/cuentas-por-pagar']
+    ]
+  },
   { titulo: 'Ventas y caja', roles: ['ADMIN', 'GERENTE', 'CAJERO'], enlaces: [['Punto de venta', '/ventas'], ['Caja y flujos', '/caja']] },
   { titulo: 'Inventario', roles: ['ADMIN', 'GERENTE', 'BODEGUERO', 'COCINERO'], enlaces: [['Existencias', '/inventario/existencias'], ['Insumos', '/inventario/insumos'], ['Productos', '/inventario/productos'], ['Recetas', '/inventario/recetas'], ['Disponibilidad', '/inventario/disponibilidad'], ['Kardex', '/inventario/movimientos']] },
   { titulo: 'RRHH', roles: ['ADMIN', 'GERENTE'], enlaces: [['Empleados', '/rrhh/empleados'], ['Planillas', '/rrhh/planillas']] },

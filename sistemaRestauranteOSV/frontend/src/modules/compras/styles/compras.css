@@ -1,0 +1,18 @@
+.compras-modulo { --menta:#A3CEBA; --mostaza:#E8AA07; --dorado:#E89305; --naranja:#E76F23; --rojo:#E63726; color:#202b27; }
+.compras-modulo .compras-hero { background:var(--menta); padding:clamp(1rem,3vw,2.5rem); border-radius:1rem; margin-bottom:1.25rem; }
+.compras-modulo h1,.compras-modulo h2 { font-family:Georgia,serif; }
+.compras-modulo .compras-hero h1 { font-size:clamp(2rem,4vw,3rem); }
+.compras-modulo .compras-nav { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1.5rem; }
+.compras-modulo .compras-nav a { border:1px solid #75827c; border-radius:2rem; padding:.55rem 1rem; color:#202b27; text-decoration:none; }
+.compras-modulo .compras-nav a.active { background:var(--mostaza); border-color:var(--mostaza); font-weight:700; }
+.compras-modulo .card { border:1px solid #dce4df; border-radius:.85rem; background:#fff; }
+.compras-modulo .btn-primary { --bs-btn-bg:#E8AA07; --bs-btn-border-color:#E8AA07; --bs-btn-color:#202b27; --bs-btn-hover-bg:#E89305; --bs-btn-hover-border-color:#E89305; --bs-btn-hover-color:#202b27; --bs-btn-active-bg:#E89305; --bs-btn-active-color:#202b27; --bs-btn-active-border-color:#E89305; --bs-btn-disabled-bg:#E8AA07; --bs-btn-disabled-color:#202b27; --bs-btn-disabled-border-color:#E8AA07; }
+.compras-modulo .btn-accion { background:var(--naranja); color:#202b27; border-color:var(--naranja); font-weight:600; }
+.compras-modulo .btn-accion:hover { background:var(--dorado); color:#202b27; }
+.compras-modulo .table { vertical-align:middle; }
+.compras-modulo .table thead th { background:#e8f3ee; white-space:nowrap; }
+.compras-modulo .form-control:focus,.compras-modulo .form-select:focus { border-color:#47735f; box-shadow:0 0 0 .2rem #A3CEBA66; }
+.compras-modulo .estado-vencida { background:var(--rojo)!important; color:#191919!important; }
+.compras-modulo .estado-pendiente { background:var(--mostaza)!important; color:#202b27!important; }
+.compras-modulo .estado-pagada { background:var(--menta)!important; color:#202b27!important; }
+.compras-modulo .indicador { border-top:4px solid var(--dorado); }

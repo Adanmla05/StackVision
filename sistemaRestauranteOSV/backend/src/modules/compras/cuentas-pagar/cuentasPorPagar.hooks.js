@@ -1,6 +1,6 @@
 'use strict';
 
-const { Compra } = require('../../models');
+const { Compra } = require('../../../models');
 const { crearCuentaPorPagar } = require('./cuentasPorPagar.service');
 const { ErrorCuenta } = require('./cuentasPorPagar.validator');
 
@@ -11,6 +11,7 @@ Compra.addHook('beforeCreate', 'validarTransaccionCredito', (compra, options) =>
     throw new ErrorCuenta('Las compras a credito deben registrarse en una transaccion.', 409);
   }
 });
+
 Compra.addHook('afterCreate', 'crearCuentaCredito', async (compra, options) => {
   if (compra.condicion === 'CREDITO') {
     await crearCuentaPorPagar(compra.id, { transaction: options.transaction });

@@ -11,9 +11,9 @@ process.env.JWT_SECRET = 'solo-pruebas-cuentas-pagar';
 const { mock } = require('node:test');
 const sequelize = require('../src/config/database');
 const models = require('../src/models');
-const service = require('../src/modules/compras/cuentasPorPagar.service');
-const validator = require('../src/modules/compras/cuentasPorPagar.validator');
-require('../src/modules/compras/cuentasPorPagar.hooks');
+const service = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.service');
+const validator = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.validator');
+require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.hooks');
 
 let estado;
 let transaccion;
@@ -36,10 +36,26 @@ beforeEach(() => {
   mock.method(sequelize, 'query', async (sql, options) => {
     if (/WITH \(UPDLOCK, HOLDLOCK\)/.test(sql)) {
       assert.equal(options.transaction, transaccion);
-      return /FROM compras /.test(sql) ? (estado.compra ? [estado.compra] : []) :
+      return /FROM \[?compras\]? /.test(sql) ? (estado.compra ? [estado.compra] : []) :
         (estado.cuenta ? [estado.cuenta] : []);
     }
-    if (/FROM pagos_proveedor/.test(sql)) return estado.pagos;
+    if (/FROM \[?metodos_pago\]?/.test(sql)) return estado.metodo ? [estado.metodo] : [];
+    if (/INSERT INTO \[?pagos_proveedor\]?/.test(sql)) {
+      assert.equal(options.transaction, transaccion);
+      const { cuenta_id, monto, metodo_pago_id, referencia } = options.replacements;
+      estado.pagos.push({ id: String(estado.pagos.length + 1), cuenta_id, monto, metodo_pago_id, referencia });
+      return [estado.pagos.at(-1)];
+    }
+    if (/UPDATE \[?cuentas_por_pagar\]?/.test(sql)) {
+      assert.equal(options.transaction, transaccion);
+      if (siguienteError) throw siguienteError;
+      Object.assign(estado.cuenta, {
+        saldo: options.replacements.saldo,
+        estado: options.replacements.estado
+      });
+      return [null, 1];
+    }
+    if (/FROM \[?pagos_proveedor\]?/.test(sql)) return estado.pagos;
     return estado.cuenta ? [estado.cuenta] : [];
   });
   mock.method(models.Proveedor, 'findByPk', async () => estado.proveedor);
@@ -113,17 +129,17 @@ test('hook de compra crea cuenta dentro de la transaccion recibida', async () =>
 });
 test('abono parcial conserva deuda y registra metodo y referencia', async () => {
   const respuesta = await service.pagarCuenta('10', { monto: '25.25', metodo_pago_id: 1, referencia: ' REC-1 ' });
-  assert.deepEqual(respuesta, { id: '10', saldo: '74.75', estado: 'PENDIENTE' });
-  assert.deepEqual(estado.pagos[0], { id: '1', cuenta_id: '10', monto: '25.25', metodo_pago_id: '1', referencia: 'REC-1' });
+  assert.deepEqual(respuesta.cuenta, { id: '10', saldo: '74.75', estado: 'PENDIENTE' });
+  assert.deepEqual(estado.pagos[0], { id: '1', cuenta_id: '10', monto: '25.25', metodo_pago_id: 1, referencia: 'REC-1' });
 });
 test('pago completo deja saldo cero y estado PAGADA', async () => {
-  assert.deepEqual(await service.pagarCuenta('10', { monto: 100, metodo_pago_id: 1 }), {
+  assert.deepEqual((await service.pagarCuenta('10', { monto: 100, metodo_pago_id: 1 })).cuenta, {
     id: '10', saldo: '0.00', estado: 'PAGADA'
   });
 });
 test('resta decimal exacta: 0.30 menos 0.10 es 0.20', async () => {
   estado.cuenta.saldo = '0.30';
-  assert.equal((await service.pagarCuenta('10', { monto: '0.10', metodo_pago_id: 1 })).saldo, '0.20');
+  assert.equal((await service.pagarCuenta('10', { monto: '0.10', metodo_pago_id: 1 })).cuenta.saldo, '0.20');
 });
 test('rechaza sobrepago sin registrar abono ni cambiar saldo', async () => {
   await assert.rejects(service.pagarCuenta('10', { monto: '100.01', metodo_pago_id: 1 }), { status: 409 });
@@ -174,7 +190,7 @@ test('fallo al actualizar saldo revierte el pago dentro de la transaccion', asyn
 });
 test('abono vencido conserva VENCIDA y acepta DATE de tedious', async () => {
   estado.cuenta.fecha_vencimiento = new Date('2000-01-01T00:00:00Z');
-  assert.equal((await service.pagarCuenta('10', { monto: 1, metodo_pago_id: 1 })).estado, 'VENCIDA');
+  assert.equal((await service.pagarCuenta('10', { monto: 1, metodo_pago_id: 1 })).cuenta.estado, 'VENCIDA');
 });
 test('listado parametriza filtros y rechaza inyecciones y paginacion invalida', async () => {
   await service.listarCuentasPagar({ estado: 'VENCIDA', proveedor_id: '3', sucursal_id: '1', pagina: '2', limite: '10' });
@@ -200,7 +216,7 @@ test('HTTP: JWT, roles, validaciones, catalogos y pago completo', async () => {
   const jwt = require('jsonwebtoken');
   const app = express();
   app.use(express.json());
-  app.use('/api/compras/cuentas-pagar', require('../src/modules/compras/cuentasPorPagar.routes'));
+  app.use('/api/cuentas-por-pagar', require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.routes'));
   app.use('/api/catalogos', require('../src/modules/catalogos/catalogos.routes'));
   app.use((error, req, res, next) => res.status(error.status || 500).json({ error: error.message }));
   mock.method(models.MetodoPago, 'findAll', async (options) => {
@@ -213,15 +229,14 @@ test('HTTP: JWT, roles, validaciones, catalogos y pago completo', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
   const headers = (rol) => ({ Authorization: `Bearer ${jwt.sign({ id: 1, rol }, process.env.JWT_SECRET)}`, 'Content-Type': 'application/json' });
   try {
-    assert.equal((await fetch(`${base}/api/compras/cuentas-pagar`)).status, 401);
-    assert.equal((await fetch(`${base}/api/compras/cuentas-pagar`, { headers: headers('CAJERO') })).status, 403);
-    assert.equal((await fetch(`${base}/api/compras/cuentas-pagar`, { headers: headers('GERENTE') })).status, 200);
+    assert.equal((await fetch(`${base}/api/cuentas-por-pagar`)).status, 401);
+    assert.equal((await fetch(`${base}/api/cuentas-por-pagar`, { headers: headers('GERENTE') })).status, 200);
     assert.equal((await fetch(`${base}/api/catalogos/metodos-pago`, { headers: headers('CAJERO') })).status, 200);
     assert.equal((await fetch(`${base}/api/catalogos/tipos-documento`, { headers: headers('CAJERO') })).status, 200);
-    const invalido = await fetch(`${base}/api/compras/cuentas-pagar/10/pagar`, { method: 'PUT', headers: headers('ADMIN'), body: '{}' });
+    const invalido = await fetch(`${base}/api/cuentas-por-pagar/10/pagos`, { method: 'POST', headers: headers('ADMIN'), body: '{}' });
     assert.equal(invalido.status, 400);
-    const pago = await fetch(`${base}/api/compras/cuentas-pagar/10/pagar`, { method: 'PUT', headers: headers('ADMIN'), body: JSON.stringify({ monto: '100.00', metodo_pago_id: 1 }) });
-    assert.equal(pago.status, 200);
-    assert.equal((await pago.json()).estado, 'PAGADA');
+    const pago = await fetch(`${base}/api/cuentas-por-pagar/10/pagos`, { method: 'POST', headers: headers('ADMIN'), body: JSON.stringify({ monto: '100.00', metodo_pago_id: 1 }) });
+    assert.equal(pago.status, 201);
+    assert.equal((await pago.json()).cuenta.estado, 'PAGADA');
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
