@@ -22,6 +22,8 @@ const validarCliente = (req, res, next) => {
     errores.push('nombre es obligatorio y debe ser texto.');
   } else if (datos.nombre.trim().length > 150) {
     errores.push('nombre no puede superar 150 caracteres.');
+  } else if (!/\p{L}/u.test(datos.nombre.trim()) || /\d/.test(datos.nombre.trim())) {
+    errores.push('nombre debe contener solo texto y no puede incluir números.');
   }
 
   const limites = {

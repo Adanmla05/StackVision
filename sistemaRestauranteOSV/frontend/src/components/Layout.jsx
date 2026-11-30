@@ -19,6 +19,7 @@ export const menus = [
   { titulo: 'Ventas y caja', roles: ['ADMIN', 'GERENTE', 'CAJERO'], enlaces: [['Punto de venta', '/ventas'], ['Caja y flujos', '/caja']] },
   { titulo: 'Inventario', roles: ['ADMIN', 'GERENTE', 'BODEGUERO', 'COCINERO'], enlaces: [['Existencias', '/inventario/existencias'], ['Insumos', '/inventario/insumos'], ['Productos', '/inventario/productos'], ['Recetas', '/inventario/recetas'], ['Disponibilidad', '/inventario/disponibilidad'], ['Kardex', '/inventario/movimientos']] },
   { titulo: 'RRHH', roles: ['ADMIN', 'GERENTE'], enlaces: [['Empleados', '/rrhh/empleados'], ['Planillas', '/rrhh/planillas']] },
+  { titulo: 'Administración', roles: ['ADMIN'], enlaces: [['Usuarios', '/usuarios']] },
 ];
 
 export default function Layout() {

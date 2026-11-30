@@ -32,6 +32,7 @@ const listarCatalogos = async () => ({
 const listarItems = async () => ItemInventario.findAll({ include: [Categoria, UnidadMedida], order: [['nombre', 'ASC']] });
 const crearItem = async datos => {
   if (!datos || typeof datos.nombre !== 'string' || !datos.nombre.trim() || datos.nombre.length > 120) throw new ErrorNegocio('Nombre de insumo inválido.');
+  if (!/\p{L}/u.test(datos.nombre.trim())) throw new ErrorNegocio('El nombre del insumo debe contener al menos una letra.');
   const [categoria, unidad] = await Promise.all([Categoria.findByPk(id(datos.categoria_id)), UnidadMedida.findByPk(id(datos.unidad_id))]);
   if (!categoria || !unidad) throw new ErrorNegocio('Categoría o unidad inexistente.');
   return ItemInventario.create({ nombre: datos.nombre.trim(), categoria_id: categoria.id, unidad_id: unidad.id, costo_promedio: decimal(datos.costo_promedio ?? 0, 'Costo', 4, true), activo: true });
@@ -85,6 +86,7 @@ const movimientos = async (sucursalId, itemId) => {
 const listarProductos = async () => Producto.findAll({ include: [Categoria, { model: Receta, include: [{ model: RecetaDetalle, include: [ItemInventario] }] }], order: [['nombre', 'ASC']] });
 const guardarProducto = async datos => {
   if (!datos || typeof datos.nombre !== 'string' || !datos.nombre.trim() || datos.nombre.length > 120) throw new ErrorNegocio('Nombre de producto inválido.');
+  if (!/\p{L}/u.test(datos.nombre.trim())) throw new ErrorNegocio('El nombre del producto debe contener al menos una letra.');
   const tipo = String(datos.tipo || '').toUpperCase();
   if (!['ELABORADO', 'REVENTA'].includes(tipo)) throw new ErrorNegocio('Tipo de producto inválido.');
   const categoria = await Categoria.findByPk(id(datos.categoria_id));
@@ -136,6 +138,7 @@ const actualizarProducto = async (productoId, datos) => {
   const cambios = {};
   if (datos.nombre !== undefined) {
     if (typeof datos.nombre !== 'string' || !datos.nombre.trim() || datos.nombre.length > 120) throw new ErrorNegocio('Nombre de producto inválido.');
+    if (!/\p{L}/u.test(datos.nombre.trim())) throw new ErrorNegocio('El nombre del producto debe contener al menos una letra.');
     cambios.nombre = datos.nombre.trim();
   }
   if (datos.precio_venta !== undefined) cambios.precio_venta = decimal(datos.precio_venta, 'Precio de venta', 2);

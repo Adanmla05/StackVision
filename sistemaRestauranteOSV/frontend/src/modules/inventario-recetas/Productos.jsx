@@ -266,6 +266,11 @@ export default function Productos({
             return;
         }
 
+        if (!/\p{L}/u.test(nombre)) {
+            setError('El nombre del producto debe contener al menos una letra.');
+            return;
+        }
+
         if (
             !/^\d+(\.\d{1,2})?$/.test(formulario.precio_venta) ||
             precio <= 0 ||

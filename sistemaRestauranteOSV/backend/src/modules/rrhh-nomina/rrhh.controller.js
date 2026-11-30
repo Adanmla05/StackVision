@@ -46,6 +46,14 @@ const actualizarEmpleado = async (req, res, next) => {
   }
 };
 
+const eliminarEmpleado = async (req, res, next) => {
+  try {
+    res.json(await service.eliminarEmpleado(req.params.id, alcanceDe(req)));
+  } catch (err) {
+    next(err);
+  }
+};
+
 const generarPlanilla = async (req, res, next) => {
   try {
     res.status(201).json(await service.generarPlanilla(req.body, alcanceDe(req)));
@@ -79,6 +87,6 @@ const cambiarEstadoPlanilla = async (req, res, next) => {
 };
 
 module.exports = {
-  listarCatalogos, listarParametros, listarEmpleados, crearEmpleado, actualizarEmpleado,
+  listarCatalogos, listarParametros, listarEmpleados, crearEmpleado, actualizarEmpleado, eliminarEmpleado,
   generarPlanilla, listarPlanillas, obtenerPlanilla, cambiarEstadoPlanilla,
 };

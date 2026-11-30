@@ -16,6 +16,15 @@ function entero(valor, campo, maximo = 2147483647n) {
   return maximo > BigInt(Number.MAX_SAFE_INTEGER) ? String(numero) : Number(numero);
 }
 
+function hoyLocal() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/El_Salvador' }).format(new Date());
+}
+
+function sumarDiasISO(fechaISO, dias) {
+  const [anio, mes, dia] = fechaISO.split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10);
+}
+
 function fecha(valor, campo) {
   if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor < '0001-01-01') {
     throw fallo(400, `${campo} debe tener el formato YYYY-MM-DD`);
@@ -50,13 +59,25 @@ function limpiarEmpleado(datos, esNuevo) {
     }
     limpio[campo] = datos[campo].trim();
     if (!opcional && !limpio[campo]) throw fallo(400, `${campo} es obligatorio`);
+    if (['nombres', 'apellidos'].includes(campo) && (!/\p{L}/u.test(limpio[campo]) || /\d/.test(limpio[campo]))) {
+      throw fallo(400, `${campo} debe contener solo texto sin números`);
+    }
     if (opcional && !limpio[campo]) limpio[campo] = null;
   }
   if (limpio.dui !== undefined && !/^\d{8}-\d$/.test(limpio.dui)) throw fallo(400, 'El DUI debe tener el formato 00000000-0');
   for (const campo of ['puesto_id', 'sucursal_id']) {
     if (esNuevo || datos[campo] !== undefined) limpio[campo] = entero(datos[campo], campo);
   }
-  if (esNuevo || datos.fecha_ingreso !== undefined) limpio.fecha_ingreso = fecha(datos.fecha_ingreso, 'fecha_ingreso');
+  if (esNuevo || datos.fecha_ingreso !== undefined) {
+    limpio.fecha_ingreso = fecha(datos.fecha_ingreso, 'fecha_ingreso');
+    if (esNuevo) {
+      const hoy = hoyLocal();
+      const maxFecha = sumarDiasISO(hoy, 30);
+      if (limpio.fecha_ingreso < hoy || limpio.fecha_ingreso > maxFecha) {
+        throw fallo(400, `fecha_ingreso debe estar entre ${hoy} y ${maxFecha}`);
+      }
+    }
+  }
   if (esNuevo || datos.salario !== undefined) {
     const salario = datos.salario;
     if (!['number', 'string'].includes(typeof salario) || !/^\d{1,10}(\.\d{1,2})?$/.test(String(salario)) || !(Number(salario) > 0)) {
@@ -82,4 +103,4 @@ function periodo(datos) {
   return limpio;
 }
 
-module.exports = { fallo, objeto, entero, fecha, alcanceDe, limpiarEmpleado, periodo };
+module.exports = { fallo, objeto, entero, fecha, hoyLocal, sumarDiasISO, alcanceDe, limpiarEmpleado, periodo };

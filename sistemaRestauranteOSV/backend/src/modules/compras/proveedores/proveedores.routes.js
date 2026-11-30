@@ -13,5 +13,6 @@ router.get('/', proveedoresController.listarProveedores);
 router.get('/:id', proveedoresController.obtenerProveedorPorId);
 router.post('/', validarProveedor, proveedoresController.crearProveedor);
 router.put('/:id', validarProveedor, proveedoresController.actualizarProveedor);
+router.delete('/:id', proveedoresController.eliminarProveedor);
 
 module.exports = router;

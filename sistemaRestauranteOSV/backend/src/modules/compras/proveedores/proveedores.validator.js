@@ -11,6 +11,10 @@ const validarProveedor = (req, res, next) => {
     return res.status(400).json({ error: 'El nombre no puede exceder 150 caracteres.' });
   }
 
+  if (!/\p{L}/u.test(nombre.trim()) || /\d/.test(nombre.trim())) {
+    return res.status(400).json({ error: 'El nombre del proveedor debe contener solo texto y no puede incluir números.' });
+  }
+
   if (nit && String(nit).trim().length > 20) {
     return res.status(400).json({ error: 'El NIT no puede exceder 20 caracteres.' });
   }

@@ -1,4 +1,4 @@
-import { centavos } from "../pages/ventas-caja/caja.js";
+import { centavos } from "./caja.js";
 export function tarjeta(p) {
   const nombreFoto = p.nombre.normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -10,7 +10,7 @@ export function tarjeta(p) {
     nombre: p.nombre,
     grupo: p.Categoria?.nombre || p.Categorium?.nombre || p.tipo,
     centavos: centavos(p.precio_venta),
-    foto: "productos/" + nombreFoto,
+    foto: nombreFoto,
     stock: Number(p.unidades_posibles),
   };
 }

@@ -5,6 +5,10 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET no está configurado.');
+}
+
 // Importamos la aplicación Express y la conexión a SQL Server.
 const app = require('./app');
 const sequelize = require('./config/database');

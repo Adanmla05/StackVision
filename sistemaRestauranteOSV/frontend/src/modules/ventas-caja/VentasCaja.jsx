@@ -4,6 +4,8 @@ import "../../Styles/ventasCaja.css";
 import Pos from "../pages/Pos.jsx";
 import Caja from "../pages/Caja.jsx";
 import { enviar, login } from "../../services/ventasCaja.service.js";
+import { useSesion } from "../../hooks/useSesion";
+import { cerrarSesion, guardarSesion } from "../../services/sesion";
 import { tarjeta, fondoActual } from "./catalogo.js";
 import { dinero } from "./caja.js";
 
@@ -170,6 +172,7 @@ function Sistema({ sesion, salir }) {
           Orígenes <small>SV</small>
         </div>
         <nav>
+          <NavLink to="/" end>Inicio</NavLink>
           <NavLink to="/ventas">Punto de venta</NavLink>
           <NavLink to="/caja">Caja y flujos</NavLink>
         </nav>
@@ -228,14 +231,11 @@ function Sistema({ sesion, salir }) {
   );
 }
 export default function VentasCaja() {
-  const [sesion, setSesion] = useState(() =>
-    JSON.parse(sessionStorage.getItem("osv4-sesion") || "null"),
-  );
+  const sesion = useSesion();
   const [aviso, setAviso] = useState("");
   const salir = useCallback((mensaje) => {
-    sessionStorage.removeItem("osv4-sesion");
+    cerrarSesion();
     setAviso(mensaje);
-    setSesion(null);
   }, []);
   useEffect(() => {
     const vencer = (e) => {
@@ -251,8 +251,7 @@ export default function VentasCaja() {
     <Acceso
       aviso={aviso}
       entrar={(s) => {
-        sessionStorage.setItem("osv4-sesion", JSON.stringify(s));
-        setSesion(s);
+        guardarSesion({ token: s.token, usuario: s.usuario });
       }}
     />
   );

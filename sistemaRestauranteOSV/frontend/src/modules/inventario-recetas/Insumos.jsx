@@ -131,6 +131,11 @@ export default function Insumos({
             return;
         }
 
+        if (!/\p{L}/u.test(nombre)) {
+            setError('El nombre del insumo debe contener al menos una letra.');
+            return;
+        }
+
         if (!formulario.categoria_id || !formulario.unidad_id) {
             setError('Seleccioná una categoría y una unidad.');
             return;

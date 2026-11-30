@@ -38,6 +38,11 @@ const Proveedor = sequelize.define('Proveedor', {
     type: DataTypes.SMALLINT,
     allowNull: false,
     defaultValue: 0
+  },
+  activo: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: true
   }
 }, {
   tableName: 'proveedores',

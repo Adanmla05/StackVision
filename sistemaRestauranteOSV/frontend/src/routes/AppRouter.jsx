@@ -7,6 +7,7 @@ import Layout from '../components/Layout';
 import NoEncontrado from '../components/NoEncontrado';
 import RutaPrivada from '../components/RutaPrivada';
 import LoginPage from '../modules/autenticacion/LoginPage';
+import UsuariosPage from '../modules/autenticacion/UsuariosPage';
 
 import { inventarioRoutes } from '../modules/inventario-recetas/inventario.routes';
 import { rrhhRoutes } from '../modules/rrhh/rrhh.routes';
@@ -30,7 +31,8 @@ const rutasModulos = [
   ...comprasRoutes.map(r => ({
     ...r,
     roles: ['ADMIN', 'GERENTE', 'BODEGUERO']
-  }))
+  })),
+  { path: '/usuarios', element: <UsuariosPage />, roles: ['ADMIN'] }
 ];
 
 export default function AppRouter() {

@@ -12,6 +12,7 @@ test('RRHH: API y transacciones reales en SQL Server', {
   const db = require('../src/config/database');
   const { QueryTypes } = require('sequelize');
   const { Sucursal, Puesto, Empleado, Planilla, PlanillaDetalle } = require('../src/models');
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'solo-pruebas-rrhh-sql';
   const jwt = require('jsonwebtoken');
   const app = require('../src/app');
   const marca = 'RRHH-TEST-' + randomUUID();
@@ -29,7 +30,7 @@ test('RRHH: API y transacciones reales en SQL Server', {
   }
   async function request(path, { method = 'GET', body, rol = 'ADMIN', sucursal_id = principal?.id } = {}) {
     const headers = { 'Content-Type': 'application/json' };
-    if (rol) headers.Authorization = 'Bearer ' + jwt.sign({ id: 1, rol, sucursal_id }, process.env.JWT_SECRET || 'osv_jwt_secret_dev_2026', {expiresIn:'5m'});
+    if (rol) headers.Authorization = 'Bearer ' + jwt.sign({ id: 1, rol, sucursal_id }, process.env.JWT_SECRET, {expiresIn:'5m'});
     const res = await fetch(base + '/api/rrhh' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     return { status: res.status, data: await res.json() };
   }
@@ -74,20 +75,26 @@ test('RRHH: API y transacciones reales en SQL Server', {
       assert.ok(parametros.data.tramos.every(tramo=>tramo.periodicidad==='QUINCENAL'));
     });
     await t.test('registra empleados con el contrato del frontend',async()=>{
-      for(const [salario,activo,fecha_ingreso] of [[865,true,'2026-01-01'],[1000,true,'2026-01-01'],[500,false,'2026-01-01'],[500,true,'2099-01-01']]) {
+      const { hoyLocal } = require('../src/modules/rrhh-nomina/rrhh.validator');
+      const fechaAlta = hoyLocal();
+      for(const [salario,activo,fechaFinal] of [[865,true,'2026-01-01'],[1000,true,'2026-01-01'],[500,false,'2026-01-01'],[500,true,'2099-01-01']]) {
         let dui;
         do { dui=String(randomInt(10000000,99999999))+'-0'; } while(await Empleado.count({where:{dui}}));
-        const datos={nombres:marca,apellidos:'Temporal',dui,puesto_id:puesto.id,sucursal_id:principal.id,fecha_ingreso,salario,activo};
+        const datos={nombres:'Empleado Prueba',apellidos:'Temporal',dui,puesto_id:puesto.id,sucursal_id:principal.id,fecha_ingreso:fechaAlta,salario,activo};
         const res=await request('/empleados',{method:'POST',body:datos});
         assert.equal(res.status,201,JSON.stringify(res.data)); assert.equal(res.data.puesto.id,puesto.id);
-        assert.equal(res.data.sucursal.id,principal.id); empleados.push(res.data);
+        assert.equal(res.data.sucursal.id,principal.id);
+        const upd=await request(`/empleados/${res.data.id}`,{method:'PUT',body:{fecha_ingreso:fechaFinal}});
+        assert.equal(upd.status,200,JSON.stringify(upd.data));
+        empleados.push(upd.data);
       }
     });
     await t.test('edita, desactiva y reactiva; DUI duplicado devuelve 409',async()=>{
       const id=empleados[0].id;
       assert.equal((await request(`/empleados/${id}`,{method:'PUT',body:{activo:false}})).data.activo,false);
       assert.equal((await request(`/empleados/${id}`,{method:'PUT',body:{activo:true}})).data.activo,true);
-      const duplicado=await request('/empleados',{method:'POST',body:empleados[0]});
+      const { hoyLocal } = require('../src/modules/rrhh-nomina/rrhh.validator');
+      const duplicado=await request('/empleados',{method:'POST',body:{...empleados[0],fecha_ingreso:hoyLocal()}});
       assert.equal(duplicado.status,409,JSON.stringify(duplicado.data));
       const lista=await request('/empleados?sucursal_id='+principal.id+'&activo=true');
       assert.equal(lista.status,200); assert.equal(lista.data.length,3);

@@ -1,5 +1,14 @@
 'use strict';
 
+function hoyLocal() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/El_Salvador' }).format(new Date());
+}
+
+function sumarDiasISO(fechaISO, dias) {
+  const [anio, mes, dia] = fechaISO.split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10);
+}
+
 const validarCompra = (req, res, next) => {
   const {
     proveedor_id,
@@ -27,8 +36,23 @@ const validarCompra = (req, res, next) => {
     return res.status(400).json({ error: 'El número de factura no puede exceder 60 caracteres.' });
   }
 
-  if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha).trim())) {
+  const fechaLimpia = typeof fecha === 'string' ? fecha.trim() : '';
+  if (!fechaLimpia || !/^\d{4}-\d{2}-\d{2}$/.test(fechaLimpia)) {
     return res.status(400).json({ error: 'La fecha es obligatoria y debe tener formato YYYY-MM-DD.' });
+  }
+
+  const fechaObj = new Date(`${fechaLimpia}T00:00:00Z`);
+  if (!Number.isFinite(fechaObj.getTime()) || fechaObj.toISOString().slice(0, 10) !== fechaLimpia) {
+    return res.status(400).json({ error: 'La fecha de la factura no es válida.' });
+  }
+
+  const hoy = hoyLocal();
+  const fechaMin = sumarDiasISO(hoy, -15);
+  const fechaMax = sumarDiasISO(hoy, 15);
+  if (fechaLimpia < fechaMin || fechaLimpia > fechaMax) {
+    return res.status(400).json({
+      error: `La fecha de la factura debe estar entre ${fechaMin} y ${fechaMax}.`
+    });
   }
 
   const condicionNorm = String(condicion || '').toUpperCase().trim();

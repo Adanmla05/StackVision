@@ -11,16 +11,19 @@ const crearError = (mensaje, estado = 400) => {
 
 const listarProveedores = async (search) => {
   let query = `
-    SELECT id, nombre, nit, nrc, telefono, correo, direccion, dias_credito
+    SELECT id, nombre, nit, nrc, telefono, correo, direccion, dias_credito, activo
     FROM [proveedores]
+    WHERE activo = 1
   `;
   const replacements = {};
 
   if (search && search.trim() !== '') {
     query += `
-      WHERE nombre LIKE :search
-         OR nit LIKE :search
-         OR nrc LIKE :search
+      AND (
+        nombre LIKE :search
+        OR nit LIKE :search
+        OR nrc LIKE :search
+      )
     `;
     replacements.search = `%${search.trim()}%`;
   }
@@ -167,9 +170,91 @@ const actualizarProveedor = async (id, datos) => {
   return actualizado;
 };
 
+const eliminarProveedor = async (id) => {
+  const idNumerico = Number(id);
+  if (!Number.isInteger(idNumerico) || idNumerico <= 0) {
+    throw crearError('El identificador del proveedor es inválido.', 400);
+  }
+
+  const [existente] = await sequelize.query(
+    `SELECT id, nombre, activo FROM [proveedores] WHERE id = :id;`,
+    {
+      replacements: { id: idNumerico },
+      type: QueryTypes.SELECT
+    }
+  );
+
+  if (!existente || !existente.activo) {
+    throw crearError('Proveedor no encontrado.', 404);
+  }
+
+  const [compraAsociada] = await sequelize.query(
+    `SELECT TOP 1 id FROM [compras] WHERE proveedor_id = :id;`,
+    {
+      replacements: { id: idNumerico },
+      type: QueryTypes.SELECT
+    }
+  );
+
+  if (compraAsociada) {
+    await sequelize.query(
+      `UPDATE [proveedores] SET activo = 0 WHERE id = :id;`,
+      {
+        replacements: { id: idNumerico },
+        type: QueryTypes.UPDATE
+      }
+    );
+    return {
+      ok: true,
+      id: existente.id,
+      eliminado: 'logico',
+      mensaje: `Proveedor "${existente.nombre}" eliminado del directorio (se conserva su historial de compras).`
+    };
+  }
+
+  try {
+    await sequelize.query(
+      `DELETE FROM [proveedores] WHERE id = :id;`,
+      {
+        replacements: { id: idNumerico },
+        type: QueryTypes.DELETE
+      }
+    );
+  } catch (error) {
+    if (
+      error?.original?.number === 547 ||
+      error?.parent?.number === 547 ||
+      error?.name === 'SequelizeForeignKeyConstraintError'
+    ) {
+      await sequelize.query(
+        `UPDATE [proveedores] SET activo = 0 WHERE id = :id;`,
+        {
+          replacements: { id: idNumerico },
+          type: QueryTypes.UPDATE
+        }
+      );
+      return {
+        ok: true,
+        id: existente.id,
+        eliminado: 'logico',
+        mensaje: `Proveedor "${existente.nombre}" eliminado del directorio (se conserva su historial de compras).`
+      };
+    }
+    throw error;
+  }
+
+  return {
+    ok: true,
+    id: existente.id,
+    eliminado: 'fisico',
+    mensaje: `Proveedor "${existente.nombre}" eliminado correctamente.`
+  };
+};
+
 module.exports = {
   listarProveedores,
   obtenerProveedorPorId,
   crearProveedor,
-  actualizarProveedor
+  actualizarProveedor,
+  eliminarProveedor
 };

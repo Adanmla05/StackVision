@@ -4,7 +4,7 @@ import { Button, Card, CardBody, Form, FormGroup, Input, Label } from 'reactstra
 import MensajeError from '../../components/MensajeError';
 import { useSesion } from '../../hooks/useSesion';
 import { request } from '../../services/apiClient';
-import { guardarSesion } from '../../services/sesion';
+import { cerrarSesion, guardarSesion } from '../../services/sesion';
 
 export default function LoginPage() {
   const sesion = useSesion();
@@ -23,6 +23,7 @@ export default function LoginPage() {
     setError(null);
     setEnviando(true);
     try {
+      cerrarSesion();
       const { token, usuario } = await request('/auth/login', { method: 'POST', body: form });
       guardarSesion({ token, usuario });
       navigate(destino, { replace: true });

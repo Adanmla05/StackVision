@@ -11,13 +11,14 @@ test('POS con SQL Server: clientes, historial, detalle, catalogos e integracion 
 }, async t => {
   const db = require('../src/config/database');
   const { Cliente, Venta, VentaDetalle, VentaPago, Usuario, Rol, Empleado, TipoDocumento, Correlativo, TurnoCaja } = require('../src/models');
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'solo-pruebas-pos-sql';
   const jwt = require('jsonwebtoken');
   const app = require('../src/app');
-  const marca = 'POS-' + randomUUID();
+  const marca = 'POS-' + randomUUID().replace(/\d/g, d => String.fromCharCode(65 + Number(d)));
   const nit = randomUUID().replaceAll('-', '').slice(0,20);
   let server, base, clienteId, usuario;
   const ventasTemporales = [];
-  const token = payload => jwt.sign(payload, process.env.JWT_SECRET || 'osv_jwt_secret_dev_2026', { expiresIn:'5m' });
+  const token = payload => jwt.sign(payload, process.env.JWT_SECRET, { expiresIn:'5m' });
   async function request(route, { method='GET', body, payload=usuario }={}) {
     const response = await fetch(base+route, {
       method, headers:{ Authorization:'Bearer '+token(payload), 'Content-Type':'application/json' },

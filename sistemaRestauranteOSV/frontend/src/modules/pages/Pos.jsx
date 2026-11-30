@@ -119,7 +119,6 @@ export default function Pos({
           <h1>Menú de la casa</h1>
           <p>Café, bebidas y sabores de El Salvador.</p>
         </div>
-        <img src="/photos/latte.webp" alt="Latte con espuma en forma de hoja" />
       </section>
       <div className="pos-grid">
         <section>

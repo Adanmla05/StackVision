@@ -23,6 +23,14 @@ export const hoy = () =>
     timeZone: 'America/El_Salvador',
   }).format(new Date());
 
+// Sumar o restar días calendario a una fecha YYYY-MM-DD sin desfases por zona horaria
+export const sumarDias = (fechaISO, dias) => {
+  const [anio, mes, dia] = fechaISO.split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia + dias))
+    .toISOString()
+    .slice(0, 10);
+};
+
 // Validar listados recibidos
 export function lista(valor) {
   if (!Array.isArray(valor)) {

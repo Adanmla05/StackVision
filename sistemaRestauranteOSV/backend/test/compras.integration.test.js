@@ -12,6 +12,7 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
   const { Compra, Proveedor, Sucursal, CuentaPorPagar, PagoProveedor, MetodoPago, TipoDocumento } = require('../src/models');
   const { crearCuentaPorPagar, obtenerCuentaPagar } = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.service');
   const { ErrorCuenta, hoyLocal, calcularVencimiento } = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.validator');
+  process.env.JWT_SECRET = process.env.JWT_SECRET || 'solo-pruebas-compras-integration';
   const app = require('../src/app');
   const jwt = require('jsonwebtoken');
   const marca = 'CXP-TEST-' + randomUUID();
@@ -21,7 +22,7 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
   let base;
 
   const headers = (rol) => ({
-    Authorization: 'Bearer ' + jwt.sign({ id: 1, rol }, process.env.JWT_SECRET || 'osv_jwt_secret_dev_2026', { expiresIn: '5m' }),
+    Authorization: 'Bearer ' + jwt.sign({ id: 1, rol }, process.env.JWT_SECRET, { expiresIn: '5m' }),
     'Content-Type': 'application/json'
   });
   async function peticion(ruta, { rol = 'ADMIN', method = 'GET', body } = {}) {

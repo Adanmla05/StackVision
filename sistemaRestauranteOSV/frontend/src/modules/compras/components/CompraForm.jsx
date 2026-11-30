@@ -22,6 +22,7 @@ import CompraTotales
 
 import {
   hoy,
+  sumarDias,
   totales,
   mensajeError,
 } from '../compras.utils';
@@ -38,11 +39,15 @@ export default function CompraForm({
 
   // Estado general de la factura
 
+  const fechaActual = hoy();
+  const fechaMin = sumarDias(fechaActual, -15);
+  const fechaMax = sumarDias(fechaActual, 15);
+
   const [v, setV] = useState({
     proveedor_id: '',
     sucursal_id: '',
     numero_factura: '',
-    fecha: hoy(),
+    fecha: fechaActual,
     condicion: 'CONTADO',
     tipo: 'COSTO',
     aplica_iva: true,
@@ -302,6 +307,8 @@ export default function CompraForm({
                     id="comp-fecha"
                     type="date"
                     required
+                    min={fechaMin}
+                    max={fechaMax}
                     value={v.fecha}
                     onChange={e =>
                       set(

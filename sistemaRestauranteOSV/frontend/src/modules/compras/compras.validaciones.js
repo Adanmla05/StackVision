@@ -1,6 +1,9 @@
+import { hoy, sumarDias } from './compras.utils';
+
 export function validarProveedor(v) {
   const nombre = v.nombre.trim();
   if (!nombre || nombre.length > 150) throw new Error('Nombre obligatorio, máximo 150 caracteres.');
+  if (!/\p{L}/u.test(nombre) || /\d/.test(nombre)) throw new Error('El nombre del proveedor debe contener solo texto y no puede incluir números.');
   const body = { nombre };
   for (const [k, max] of Object.entries({ nit:20, nrc:20, telefono:20, correo:120, direccion:250 })) {
     const valor = String(v[k] ?? '').trim();
@@ -17,6 +20,10 @@ const idPositivo = v => /^[1-9]\d*$/.test(String(v)) && Number.isSafeInteger(Num
 export function validarCompra(v) {
   if (!idPositivo(v.proveedor_id) || !idPositivo(v.sucursal_id) || !v.numero_factura.trim() || v.numero_factura.trim().length>60) throw new Error('Completa proveedor, sucursal y número de factura.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.fecha) || !Number.isFinite(Date.parse(v.fecha)) || new Date(v.fecha).toISOString().slice(0,10)!==v.fecha) throw new Error('Fecha de factura inválida.');
+  const fechaActual = hoy();
+  const fechaMin = sumarDias(fechaActual, -15);
+  const fechaMax = sumarDias(fechaActual, 15);
+  if (v.fecha < fechaMin || v.fecha > fechaMax) throw new Error(`La fecha de la factura debe estar entre ${fechaMin} y ${fechaMax}.`);
   if (!['CONTADO','CREDITO'].includes(v.condicion) || !['COSTO','GASTO'].includes(v.tipo)) throw new Error('Condición o clasificación inválida.');
   if (!v.items.length) throw new Error('Agrega al menos un insumo.');
   const items=v.items.map((i,j)=>{

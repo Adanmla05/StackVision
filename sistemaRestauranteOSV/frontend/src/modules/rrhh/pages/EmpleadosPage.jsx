@@ -3,7 +3,7 @@ import { Badge, Button, Card, CardBody, Col, Input, Row, Table } from 'reactstra
 import Cargando from '../../../components/Cargando';
 import MensajeError from '../../../components/MensajeError';
 import { useApi } from '../../../hooks/useApi';
-import { actualizarEmpleado, listarCatalogos, listarEmpleados } from '../../../services/rrhh.service';
+import { actualizarEmpleado, eliminarEmpleado, listarCatalogos, listarEmpleados } from '../../../services/rrhh.service';
 import { dinero, sumarDinero } from '../../../utils/formato';
 import EmpleadoForm from '../components/EmpleadoForm';
 import { colorPuesto, fechaCorta, nombreCompleto } from '../rrhh.utils';
@@ -14,6 +14,7 @@ export default function EmpleadosPage() {
   const [verInactivos, setVerInactivos] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [editando, setEditando] = useState(undefined); // undefined = cerrado, null = nuevo, objeto = editar
+  const [eliminandoId, setEliminandoId] = useState(null);
   const [error, setError] = useState(null);
 
   const catalogos = useApi(() => listarCatalogos(), []);
@@ -48,6 +49,20 @@ export default function EmpleadosPage() {
       lista.recargar();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const eliminar = async (empleado) => {
+    if (!window.confirm(`¿Eliminar permanentemente a ${nombreCompleto(empleado)}? Esta acción no se puede deshacer.`)) return;
+    setError(null);
+    setEliminandoId(empleado.id);
+    try {
+      await eliminarEmpleado(empleado.id);
+      lista.recargar();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEliminandoId(null);
     }
   };
 
@@ -128,8 +143,11 @@ export default function EmpleadosPage() {
                 <td>{e.activo ? <Badge color="menta">Activo</Badge> : <Badge color="secondary">Inactivo</Badge>}</td>
                 <td className="text-end text-nowrap">
                   <Button size="sm" color="outline-dorado" className="me-2" onClick={() => setEditando(e)}>Editar</Button>
-                  <Button size="sm" color={e.activo ? 'danger' : 'primary'} outline={e.activo} onClick={() => cambiarEstado(e)}>
+                  <Button size="sm" color={e.activo ? 'secondary' : 'primary'} outline={e.activo} className="me-2" onClick={() => cambiarEstado(e)}>
                     {e.activo ? 'Desactivar' : 'Reactivar'}
+                  </Button>
+                  <Button size="sm" color="danger" outline disabled={eliminandoId === e.id} onClick={() => eliminar(e)}>
+                    {eliminandoId === e.id ? 'Eliminando...' : 'Eliminar'}
                   </Button>
                 </td>
               </tr>

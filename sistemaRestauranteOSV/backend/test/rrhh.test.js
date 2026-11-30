@@ -20,8 +20,9 @@ const parametros = {
     { desde: '1019.06', hasta: null, porcentaje: '0.3', exceso_sobre: '1019.05', cuota_fija: '144.28' },
   ],
 };
+const hoy = validator.hoyLocal();
 const empleado = { nombres: 'Ana', apellidos: 'Prueba', dui: '12345678-9', puesto_id: 1,
-  sucursal_id: 1, fecha_ingreso: '2026-01-01', salario: 865, activo: true };
+  sucursal_id: 1, fecha_ingreso: hoy, salario: 865, activo: true };
 before(async () => {
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
@@ -89,10 +90,14 @@ test('valida fechas reales y conserva BIGINT sin perder precisión', () => {
   assert.equal(validator.entero('9007199254740993','id',9223372036854775807n), '9007199254740993');
 });
 test('valida tipos, longitudes, salario, activo y campos obligatorios del empleado', () => {
-  for (const cambio of [{nombres:123},{apellidos:'a'.repeat(101)},{dui:'123'}, {salario:Infinity}, {salario:true},
-    {salario:'1.001'},{salario:0},{salario:10000000000},{activo:'false'},{puesto_id:[]},{fecha_ingreso:'2026-02-30'}]) {
+  const ayer = validator.sumarDiasISO(hoy, -1);
+  const en31Dias = validator.sumarDiasISO(hoy, 31);
+  for (const cambio of [{nombres:123},{nombres:'12345'},{nombres:'Ana 2'},{apellidos:'Pérez 3'},{apellidos:'a'.repeat(101)},{dui:'123'}, {salario:Infinity}, {salario:true},
+    {salario:'1.001'},{salario:0},{salario:10000000000},{activo:'false'},{puesto_id:[]},{fecha_ingreso:'2026-02-30'},{fecha_ingreso:ayer},{fecha_ingreso:en31Dias}]) {
     assert.throws(() => validator.limpiarEmpleado({...empleado,...cambio},true), {status:400}, JSON.stringify(cambio));
   }
+  assert.equal(validator.limpiarEmpleado({fecha_ingreso:ayer},false).fecha_ingreso, ayer);
+  assert.equal(validator.limpiarEmpleado({...empleado,fecha_ingreso:validator.sumarDiasISO(hoy, 30)},true).fecha_ingreso, validator.sumarDiasISO(hoy, 30));
   for (const datos of [undefined, null, [], {}, {id:1}]) assert.throws(() => validator.limpiarEmpleado(datos,false), {status:400});
 });
 test('normaliza texto opcional sin incluir columnas ajenas', () => {
@@ -101,7 +106,7 @@ test('normaliza texto opcional sin incluir columnas ajenas', () => {
 });
 test('las nueve operaciones exigen JWT y rol autorizado', async () => {
   for (const [method,path] of [['GET','/catalogos'],['GET','/parametros'],['GET','/empleados'],['POST','/empleados'],
-    ['PUT','/empleados/1'],['POST','/planillas/generar'],['GET','/planillas'],['GET','/planillas/1'],['PATCH','/planillas/1/estado']]) {
+    ['PUT','/empleados/1'],['DELETE','/empleados/1'],['POST','/planillas/generar'],['GET','/planillas'],['GET','/planillas/1'],['PATCH','/planillas/1/estado']]) {
     assert.equal((await request(path,{method,usuario:null})).status,401,path);
     assert.equal((await request(path,{method,usuario:{id:1,rol:'CAJERO'}})).status,403,path);
   }

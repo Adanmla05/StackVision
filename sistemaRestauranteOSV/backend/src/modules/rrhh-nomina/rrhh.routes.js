@@ -18,6 +18,7 @@ router.get('/parametros', controller.listarParametros);
 router.get('/empleados', controller.listarEmpleados);
 router.post('/empleados', controller.crearEmpleado);
 router.put('/empleados/:id', controller.actualizarEmpleado);
+router.delete('/empleados/:id', controller.eliminarEmpleado);
 
 router.post('/planillas/generar', controller.generarPlanilla);
 router.get('/planillas', controller.listarPlanillas);

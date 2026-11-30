@@ -2,7 +2,7 @@
 
 const { Op, fn, col, UniqueConstraintError, QueryTypes } = require('sequelize');
 const sequelize = require('../../config/database');
-const { Empleado, Puesto, Sucursal, Planilla, PlanillaDetalle, ParametroLegal, TramoRenta } = require('../../models');
+const { Empleado, Puesto, Sucursal, Planilla, PlanillaDetalle, ParametroLegal, TramoRenta, Usuario } = require('../../models');
 const { calcularLinea, redondear } = require('./nomina.calculo');
 
 const { fallo, entero, limpiarEmpleado, periodo } = require('./rrhh.validator');
@@ -97,6 +97,35 @@ async function actualizarEmpleado(id, datos, alcance) {
     });
     return empleadoJSON(await Empleado.findByPk(id, { include: INCLUDE_EMPLEADO }));
   } catch (err) { throw traducirDuplicado(err); }
+}
+
+async function eliminarEmpleado(id, alcance) {
+  id = entero(id, 'id');
+  const empleado = await Empleado.findByPk(id);
+  if (!empleado) throw fallo(404, 'Empleado no encontrado');
+  verificarSucursal(alcance, empleado.sucursal_id);
+
+  try {
+    await sequelize.transaction(async transaction => {
+      await PlanillaDetalle.destroy({ where: { empleado_id: id }, transaction });
+      await Usuario.destroy({ where: { empleado_id: id }, transaction });
+      await Empleado.destroy({ where: { id }, transaction });
+    });
+    return { ok: true, id, eliminado: 'fisico', mensaje: 'Empleado eliminado correctamente.' };
+  } catch (err) {
+    if (
+      err?.original?.number === 547 ||
+      err?.parent?.number === 547 ||
+      err?.name === 'SequelizeForeignKeyConstraintError'
+    ) {
+      await sequelize.transaction(async transaction => {
+        await Usuario.update({ activo: false }, { where: { empleado_id: id }, transaction });
+        await Empleado.update({ activo: false }, { where: { id }, transaction });
+      });
+      return { ok: true, id, eliminado: 'logico', mensaje: 'Empleado eliminado del listado activo.' };
+    }
+    throw err;
+  }
 }
 
 // ---------- Parámetros legales vigentes ----------
@@ -342,6 +371,6 @@ async function cambiarEstadoPlanilla(id, estado, alcance) {
 }
 
 module.exports = {
-  listarCatalogos, listarParametrosVigentes, listarEmpleados, crearEmpleado, actualizarEmpleado,
+  listarCatalogos, listarParametrosVigentes, listarEmpleados, crearEmpleado, actualizarEmpleado, eliminarEmpleado,
   generarPlanilla, listarPlanillas, obtenerPlanilla, cambiarEstadoPlanilla,
 };
