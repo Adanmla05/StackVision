@@ -119,7 +119,7 @@ export default function Pos({
           <h1>Menú de la casa</h1>
           <p>Café, bebidas y sabores de El Salvador.</p>
         </div>
-        <img src="/fotos/latte.webp" alt="Latte con espuma en forma de hoja" />
+        <img src="/photos/latte.webp" alt="Latte con espuma en forma de hoja" />
       </section>
       <div className="pos-grid">
         <section>
@@ -155,7 +155,7 @@ export default function Pos({
                 aria-label={"Agregar " + p.nombre}
                 onClick={() => cambiar(p.id, 1)}
               >
-                {p.foto && <img src={"/fotos/" + p.foto + ".webp"} alt="" />}
+                {p.foto && <img src={"/photos/" + p.foto + ".webp"} alt="" />}
                 <span>
                   <small>{p.grupo}</small>
                   <strong>{p.nombre}</strong>
