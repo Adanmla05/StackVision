@@ -1,0 +1,11 @@
+# Archivos de entorno y credenciales
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Dependencias
+backend/node_modules/
+frontend/node_modules/
+
+# Archivo de credenciales de desarrollo
+CREDENCIALES-DEV.txt
