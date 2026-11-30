@@ -1,29 +1,34 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
-import Layout from '../components/Layout.jsx';
-import NoEncontrado from '../components/NoEncontrado.jsx';
-
-// Cada módulo exporta su arreglo de rutas; aquí solo se juntan (una línea por módulo)
-const VentasCaja = lazy(() => import('../modules/ventas-caja/VentasCaja.jsx'));
-const pantallaVentasCaja = <Suspense fallback={<p>Cargando…</p>}><VentasCaja /></Suspense>;
-const rutasModulos = [];
-import { Navigate, Route, Routes } from 'react-router-dom';
-import Layout from '../components/common/Layout';
-import NoEncontrado from '../common/NoEncontrado';
+import { Route, Routes } from 'react-router-dom';
+import Inicio from '../components/Inicio';
+import Layout from '../components/Layout';
+import NoEncontrado from '../components/NoEncontrado';
+import RutaPrivada from '../components/RutaPrivada';
+import LoginPage from '../modules/autenticacion/LoginPage';
+import { inventarioRoutes } from '../modules/inventario-recetas/inventario.routes';
 import { rrhhRoutes } from '../modules/rrhh/rrhh.routes';
 
-const rutasModulos = [...rrhhRoutes];
+// Cada módulo exporta su arreglo de rutas ({ path, element, roles }); aquí solo se juntan
+const VentasCaja = lazy(() => import('../modules/ventas-caja/VentasCaja.jsx'));
+const pantallaVentasCaja = (
+  <RutaPrivada roles={['ADMIN', 'GERENTE', 'CAJERO']}>
+    <Suspense fallback={<p>Cargando…</p>}><VentasCaja /></Suspense>
+  </RutaPrivada>
+);
+
+const rutasModulos = [...inventarioRoutes, ...rrhhRoutes];
 
 export default function AppRouter() {
   return (
     <Routes>
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/ventas" element={pantallaVentasCaja} />
       <Route path="/caja" element={pantallaVentasCaja} />
-      <Route element={<Layout />}>
-        <Route path="/" element={<Navigate to="/ventas" replace />} />
-      <Route element={<Layout />}>
-        <Route path="/" element={<Navigate to="/rrhh/empleados" replace />} />
-        {rutasModulos.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}
+      <Route element={<RutaPrivada><Layout /></RutaPrivada>}>
+        <Route path="/" element={<Inicio />} />
+        {rutasModulos.map((r) => (
+          <Route key={r.path} path={r.path} element={<RutaPrivada roles={r.roles}>{r.element}</RutaPrivada>} />
+        ))}
         <Route path="*" element={<NoEncontrado />} />
       </Route>
     </Routes>

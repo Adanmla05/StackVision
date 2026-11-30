@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge, Button, Card, CardBody, CardHeader, Col, Form, FormGroup, Input, Label, Row, Table } from 'reactstrap';
-import Cargando from '../../../components/common/Cargando';
-import MensajeError from '../../../components/common/MensajeError';
-import { useApi } from '../../../hooks/useApi';
-import { generarPlanilla, listarCatalogos, listarParametros, listarPlanillas } from '../../../services/rrhh.service';
-import { dinero } from '../../../utils/formato';
-import { COLOR_ESTADO, MESES, fechaCorta, nombrePeriodo } from '../rrhh.utils';
+import Cargando from '../../components/Cargando';
+import MensajeError from '../../components/MensajeError';
+import { useApi } from '../../hooks/useApi';
+import { generarPlanilla, listarCatalogos, listarParametros, listarPlanillas } from '../../services/rrhh.service';
+import { dinero } from '../../utils/formato';
+import { COLOR_ESTADO, MESES, fechaCorta, nombrePeriodo } from '../rrhh/rrhh.utils';
 
 const hoy = new Date();
 const formularioInicial = () => ({
@@ -188,3 +188,4 @@ export default function PlanillasPage() {
       )}
     </>
   );
+  }
