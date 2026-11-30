@@ -91,9 +91,16 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
     base = 'http://127.0.0.1:' + server.address().port;
 
     await t.test('API real: JWT, roles y catalogos leidos de SQL', async () => {
-      assert.equal((await peticion('/api/compras/cuentas-pagar', { rol: null })).status, 401);
-      assert.equal((await peticion('/api/compras/cuentas-pagar', { rol: 'CAJERO' })).status, 403);
-      assert.equal((await peticion('/api/compras/cuentas-pagar', { rol: 'BODEGUERO' })).status, 200);
+      const rutas = ['/api/compras', '/api/compras/catalogos', '/api/proveedores', '/api/cuentas-por-pagar'];
+      for (const ruta of rutas) {
+        assert.equal((await peticion(ruta, { rol: null })).status, 401, ruta + ' exige JWT');
+        for (const rol of ['CAJERO', 'COCINERO']) {
+          assert.equal((await peticion(ruta, { rol })).status, 403, rol + ' no accede a ' + ruta);
+        }
+        for (const rol of ['ADMIN', 'GERENTE', 'BODEGUERO']) {
+          assert.equal((await peticion(ruta, { rol })).status, 200, rol + ' accede a ' + ruta);
+        }
+      }
       const metodos = await peticion('/api/catalogos/metodos-pago', { rol: 'CAJERO' });
       assert.equal(metodos.status, 200);
       assert.ok(metodos.data.some(metodo => metodo.id === fixtures.metodo.id && metodo.requiere_referencia));
@@ -119,8 +126,8 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
       const { cuenta } = await crearCompra();
       const id = String(cuenta.id);
       const parcial = await abonar(id, '13.00');
-      assert.equal(parcial.status, 200);
-      assert.equal(parcial.data.saldo, '100.00');
+      assert.equal(parcial.status, 201);
+      assert.equal(parcial.data.cuenta.saldo, '100.00');
       const detalle = await peticion(rutaCuenta(id));
       assert.equal(detalle.status, 200);
       assert.equal(detalle.data.pagos.length, 1);
@@ -129,9 +136,9 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
       assert.equal(detalle.data.pagos[0].referencia, marca);
       assert.ok(Number.isFinite(Date.parse(detalle.data.pagos[0].fecha)));
       const completo = await abonar(id, '100.00');
-      assert.equal(completo.status, 200);
-      assert.equal(completo.data.saldo, '0.00');
-      assert.equal(completo.data.estado, 'PAGADA');
+      assert.equal(completo.status, 201);
+      assert.equal(completo.data.cuenta.saldo, '0.00');
+      assert.equal(completo.data.cuenta.estado, 'PAGADA');
       assert.equal((await abonar(id, '0.01')).status, 409);
       assert.equal(await PagoProveedor.count({ where: { cuenta_id: id } }), 2);
       assert.equal((await CuentaPorPagar.findByPk(id)).estado, 'PAGADA');
@@ -155,15 +162,32 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
       const { cuenta } = await crearCompra();
       const id = String(cuenta.id);
       const hook = 'pruebaRollbackAbono';
-      PagoProveedor.addHook('afterCreate', hook, pago => {
-        if (String(pago.cuenta_id) === id) throw new ErrorCuenta('Fallo de prueba despues del INSERT.', 409);
+      let insercionReal = false;
+      // El servicio usa SQL directo: observar el INSERT ya ejecutado, sin
+      // sustituirlo ni depender de hooks de modelo que no se ejecutan.
+      sequelize.addHook('afterQuery', hook, async (options, query) => {
+        if (!/^\s*INSERT INTO \[pagos_proveedor\]/i.test(query.sql) ||
+            String(options.replacements?.cuenta_id) !== id) return;
+        assert.ok(options.transaction, 'El INSERT debe estar dentro de la transaccion.');
+        const [fila] = await sequelize.query(
+          'SELECT COUNT(*) AS cantidad FROM pagos_proveedor WHERE cuenta_id = :id',
+          { replacements: { id }, type: QueryTypes.SELECT, transaction: options.transaction }
+        );
+        assert.equal(fila.cantidad, 1, 'El abono debe existir en SQL antes de provocar el fallo.');
+        insercionReal = true;
+        throw new ErrorCuenta('Fallo de prueba despues del INSERT.', 409);
       });
       try {
-        assert.equal((await abonar(id, '13.00')).status, 409);
-      } finally { PagoProveedor.removeHook('afterCreate', hook); }
+        const respuesta = await abonar(id, '13.00');
+        assert.equal(insercionReal, true, 'La prueba debe alcanzar el INSERT real.');
+        assert.equal(respuesta.status, 409);
+        assert.match(respuesta.data.error, /Fallo de prueba despues del INSERT/);
+      } finally { sequelize.removeHook('afterQuery', hook); }
       assert.equal(await PagoProveedor.count({ where: { cuenta_id: id } }), 0);
       assert.equal((await obtenerCuentaPagar(id)).saldo, '113.00');
-      assert.equal((await abonar(id, '13.00')).status, 200);
+      assert.equal((await abonar(id, '13.00')).status, 201);
+      assert.equal(await PagoProveedor.count({ where: { cuenta_id: id } }), 1);
+      assert.equal((await obtenerCuentaPagar(id)).saldo, '100.00');
     });
 
     await t.test('Fallo de creacion de deuda revierte tambien la compra real', async () => {
@@ -206,7 +230,7 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
         clearTimeout(timer);
         await bloqueo.rollback();
         const respuestas = await Promise.all(solicitudes);
-        assert.deepEqual(respuestas.map(respuesta => respuesta.status).sort(), [200, 409]);
+        assert.deepEqual(respuestas.map(respuesta => respuesta.status).sort(), [201, 409]);
         assert.equal(conexiones.size, 2);
         assert.equal((await obtenerCuentaPagar(id)).saldo, '33.00');
         assert.equal(await PagoProveedor.count({ where: { cuenta_id: id } }), 1);
@@ -223,14 +247,14 @@ test('SQL real y HTTP: cuentas, pagos, concurrencia y rollback', {
       const { cuenta } = await crearCompra({ fecha: '2000-01-01', subtotal: '0.30', iva: '0.00', total: '0.30' });
       const id = String(cuenta.id);
       const respuesta = await abonar(id, '0.10');
-      assert.equal(respuesta.status, 200);
-      assert.equal(respuesta.data.saldo, '0.20');
-      assert.equal(respuesta.data.estado, 'VENCIDA');
-      const listado = await peticion('/api/compras/cuentas-pagar?estado=VENCIDA&proveedor_id=' +
+      assert.equal(respuesta.status, 201);
+      assert.equal(respuesta.data.cuenta.saldo, '0.20');
+      assert.equal(respuesta.data.cuenta.estado, 'VENCIDA');
+      const listado = await peticion('/api/cuentas-por-pagar?estado=VENCIDA&proveedor_id=' +
         fixtures.proveedor.id + '&sucursal_id=' + fixtures.sucursal.id + '&limite=100');
       assert.equal(listado.status, 200);
       assert.ok(listado.data.some(fila => fila.id === id && fila.saldo === '0.20' && fila.estado === 'VENCIDA'));
-      assert.equal((await peticion('/api/compras/cuentas-pagar?estado=INVALIDO')).status, 400);
+      assert.equal((await peticion('/api/cuentas-por-pagar?estado=INVALIDO')).status, 400);
     });
 
     await t.test('Limpieza: no quedan compras, pagos ni catalogos de prueba', limpiar);

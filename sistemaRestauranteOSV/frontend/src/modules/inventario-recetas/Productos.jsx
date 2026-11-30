@@ -385,7 +385,7 @@ export default function Productos({
     }
 
     if (!token) {
-        return <Alert color="warning" className="m-4">Iniciá sesión para consultar los productos.</Alert>;
+        return <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning" className="m-4">Iniciá sesión para consultar los productos.</Alert>;
     }
 
     if (cargando) {
@@ -394,7 +394,7 @@ export default function Productos({
 
     if (errorCarga) {
         return (
-            <Alert color="danger" className="m-4">
+            <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger" className="m-4">
                 <p>{errorCarga}</p>
                 <Button color="primary" onClick={() => setReintento(n => n + 1)}>Reintentar</Button>
             </Alert>
@@ -411,7 +411,7 @@ export default function Productos({
                 </p>
             </div>
 
-            {mensaje && <Alert color="success">{mensaje}</Alert>}
+            {mensaje && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="success">{mensaje}</Alert>}
 
             <Row className="g-3 mb-4">
                 <Col md="4">
@@ -550,7 +550,7 @@ export default function Productos({
                 <Form onSubmit={guardarProducto}>
                     <ModalBody>
 
-                        {error && <Alert color="danger">{error}</Alert>}
+                        {error && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">{error}</Alert>}
                         <fieldset disabled={guardando}>
 
                         <FormGroup>

@@ -8,7 +8,7 @@ export default function RutaPrivada({ roles, children }) {
   const location = useLocation();
   if (!sesion) return <Navigate to="/login" replace state={{ desde: location.pathname }} />;
   if (roles && !roles.includes(sesion.usuario.rol)) {
-    return <Alert color="warning">Su rol ({sesion.usuario.rol}) no tiene acceso a esta sección.</Alert>;
+    return <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning">Su rol ({sesion.usuario.rol}) no tiene acceso a esta sección.</Alert>;
   }
   return children;
 }

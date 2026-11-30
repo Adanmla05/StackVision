@@ -193,7 +193,7 @@ export default function Insumos({
 
     if (!token) {
         return (
-            <Alert color="warning" className="m-4">
+            <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning" className="m-4">
                 Iniciá sesión para consultar los insumos.
             </Alert>
         );
@@ -210,7 +210,7 @@ export default function Insumos({
 
     if (errorCarga) {
         return (
-            <Alert color="danger" className="m-4">
+            <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger" className="m-4">
                 <p>{errorCarga}</p>
 
                 <Button
@@ -234,7 +234,7 @@ export default function Insumos({
             </div>
 
             {mensaje && (
-                <Alert color="success">{mensaje}</Alert>
+                <Alert transition={{ timeout: 150, unmountOnExit: true }} color="success">{mensaje}</Alert>
             )}
 
             <Card>
@@ -325,7 +325,7 @@ export default function Insumos({
                     <ModalBody>
 
                         {error && (
-                            <Alert color="danger">{error}</Alert>
+                            <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">{error}</Alert>
                         )}
 
                         <FormGroup>

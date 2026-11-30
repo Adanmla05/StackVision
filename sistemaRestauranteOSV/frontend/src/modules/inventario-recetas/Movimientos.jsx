@@ -135,8 +135,8 @@ export default function Movimientos({
         }
     }
 
-    if (!token || !rol) return <Alert color="warning" className="m-4">Iniciá sesión para consultar los movimientos.</Alert>;
-    if (errorCarga) return <Alert color="danger" className="m-4">
+    if (!token || !rol) return <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning" className="m-4">Iniciá sesión para consultar los movimientos.</Alert>;
+    if (errorCarga) return <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger" className="m-4">
         <p>{errorCarga}</p><Button color="primary" onClick={() => setReintento(n => n + 1)}>Reintentar</Button>
     </Alert>;
     if (!catalogos) return <div className="text-center py-5"><Spinner color="success" /><p>Cargando catálogos...</p></div>;
@@ -156,14 +156,14 @@ export default function Movimientos({
                     </Input>
                 </FormGroup>
             </CardBody></Card>
-            {actual?.error && <Alert color="danger">
+            {actual?.error && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">
                 <p>{actual.error}</p><Button color="primary" disabled={guardando} onClick={() => setRevision(n => n + 1)}>Volver a consultar</Button>
             </Alert>}
             {!actual && <div className="text-center mb-3"><Spinner size="sm" /> Cargando existencias y movimientos...</div>}
             {puedeGestionar ? <Card className="mb-4"><CardBody>
                 <h5>Registrar movimiento</h5>
-                {error && <Alert color="danger">{error}</Alert>}
-                {mensaje && <Alert color="success">{mensaje}</Alert>}
+                {error && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">{error}</Alert>}
+                {mensaje && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="success">{mensaje}</Alert>}
                 <Form onSubmit={registrarMovimiento}>
                     <fieldset disabled={guardando}>
                         <Row>
@@ -185,7 +185,7 @@ export default function Movimientos({
                                 </Input>
                             </FormGroup></Col>
                         </Row>
-                        {itemId && listo && <Alert color="light">
+                        {itemId && listo && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="light">
                             <strong>Stock actual:</strong> {stockActual} {obtenerUnidad(itemId)} {' | '}
                             <strong>Stock mínimo:</strong> {stockMinimo} {obtenerUnidad(itemId)}
                         </Alert>}
@@ -208,7 +208,7 @@ export default function Movimientos({
                         </div>
                     </fieldset>
                 </Form>
-            </CardBody></Card> : <Alert color="light">Tu rol permite consultar los movimientos, pero no registrarlos.</Alert>}
+            </CardBody></Card> : <Alert transition={{ timeout: 150, unmountOnExit: true }} color="light">Tu rol permite consultar los movimientos, pero no registrarlos.</Alert>}
             <Card><CardBody>
                 <h5>Historial de movimientos</h5>
                 <Row className="mb-3"><Col md="6">

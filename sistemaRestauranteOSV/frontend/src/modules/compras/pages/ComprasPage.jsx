@@ -208,7 +208,7 @@ export default function ComprasPage() {
 
             {error && (
 
-              <Alert
+              <Alert transition={{ timeout: 150, unmountOnExit: true }}
                 color="warning"
                 className="mt-2"
               >

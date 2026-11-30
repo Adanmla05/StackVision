@@ -19,7 +19,7 @@ export default function ProveedorForm({ inicial = {}, guardar, bloqueado = false
     finally { setBusy(false); }
   }
   return <Form onSubmit={enviar}>
-    {error && <Alert color="danger">{error}</Alert>}
+    {error && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">{error}</Alert>}
     <fieldset disabled={busy || bloqueado}>
       <Row>{campos.map(([k, etiqueta, max]) => <Col md={6} key={k}>
         <FormGroup><Label for={`prov-${k}`}>{etiqueta}{k === 'nombre' ? ' *' : ''}</Label>

@@ -63,7 +63,7 @@ export default function PlanillaDetallePage() {
 
       <MensajeError mensaje={error} alCerrar={() => setError(null)} />
       {planilla.estado === 'ANULADA' && (
-        <Alert color="secondary" className="no-imprimir">
+        <Alert transition={{ timeout: 150, unmountOnExit: true }} color="secondary" className="no-imprimir">
           Esta planilla está anulada. Para corregirla, genere de nuevo el mismo período desde <Link to="/rrhh/planillas">Planillas</Link>.
         </Alert>
       )}

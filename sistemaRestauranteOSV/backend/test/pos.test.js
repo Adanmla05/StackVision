@@ -33,9 +33,9 @@ async function request(route, { method = 'GET', body, usuario = { id: 7, rol: 'C
   return { status: res.status, data: res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text };
 }
 
-test('la aplicacion inicia sin el archivo pendiente de Caja y responde health', async () => {
+test('la aplicacion responde health y las rutas de Caja exigen JWT', async () => {
   assert.equal((await request('/api/health', { usuario: null })).status, 200);
-  assert.equal((await request('/api/cajas', { usuario: null })).status, 404);
+  assert.equal((await request('/api/cajas', { usuario: null })).status, 401);
 });
 
 test('todas las rutas POS y catalogos exigen JWT', async () => {

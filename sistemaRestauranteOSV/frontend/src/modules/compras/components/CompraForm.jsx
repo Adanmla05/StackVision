@@ -175,7 +175,7 @@ export default function CompraForm({
     <Form onSubmit={enviar}>
 
       {error && (
-        <Alert color="danger">
+        <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">
           {error}
         </Alert>
       )}

@@ -216,6 +216,8 @@ test('HTTP: JWT, roles, validaciones, catalogos y pago completo', async () => {
   const jwt = require('jsonwebtoken');
   const app = express();
   app.use(express.json());
+  app.use('/api/compras', require('../src/modules/compras/ordenes-compra/compras.routes'));
+  app.use('/api/proveedores', require('../src/modules/compras/proveedores/proveedores.routes'));
   app.use('/api/cuentas-por-pagar', require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.routes'));
   app.use('/api/catalogos', require('../src/modules/catalogos/catalogos.routes'));
   app.use((error, req, res, next) => res.status(error.status || 500).json({ error: error.message }));
@@ -229,8 +231,31 @@ test('HTTP: JWT, roles, validaciones, catalogos y pago completo', async () => {
   const base = `http://127.0.0.1:${server.address().port}`;
   const headers = (rol) => ({ Authorization: `Bearer ${jwt.sign({ id: 1, rol }, process.env.JWT_SECRET)}`, 'Content-Type': 'application/json' });
   try {
-    assert.equal((await fetch(`${base}/api/cuentas-por-pagar`)).status, 401);
-    assert.equal((await fetch(`${base}/api/cuentas-por-pagar`, { headers: headers('GERENTE') })).status, 200);
+    const protegidas = [
+      ['GET', '/api/compras'], ['GET', '/api/compras/catalogos'],
+      ['GET', '/api/compras/1'], ['POST', '/api/compras'],
+      ['GET', '/api/proveedores'], ['GET', '/api/proveedores/1'],
+      ['POST', '/api/proveedores'], ['PUT', '/api/proveedores/1'],
+      ['GET', '/api/cuentas-por-pagar'], ['GET', '/api/cuentas-por-pagar/10'],
+      ['POST', '/api/cuentas-por-pagar/10/pagos']
+    ];
+    for (const [method, ruta] of protegidas) {
+      const body = ['POST', 'PUT'].includes(method) ? '{}' : undefined;
+      assert.equal((await fetch(base + ruta, { method, body, headers: { 'Content-Type': 'application/json' } })).status,
+        401, method + ' ' + ruta + ' exige JWT');
+      for (const rol of ['CAJERO', 'COCINERO', 'DESCONOCIDO']) {
+        assert.equal((await fetch(base + ruta, { method, body, headers: headers(rol) })).status,
+          403, rol + ' no accede a ' + method + ' ' + ruta);
+      }
+    }
+    for (const rol of ['ADMIN', 'GERENTE', 'BODEGUERO']) {
+      assert.equal((await fetch(`${base}/api/cuentas-por-pagar`, { headers: headers(rol) })).status, 200);
+      for (const ruta of ['/api/compras', '/api/proveedores', '/api/cuentas-por-pagar/10/pagos']) {
+        assert.equal((await fetch(base + ruta, { method: 'POST', body: '{}', headers: headers(rol) })).status,
+          400, rol + ' alcanza la validacion de ' + ruta);
+      }
+      assert.equal((await fetch(`${base}/api/proveedores/1`, { method: 'PUT', body: '{}', headers: headers(rol) })).status, 400);
+    }
     assert.equal((await fetch(`${base}/api/catalogos/metodos-pago`, { headers: headers('CAJERO') })).status, 200);
     assert.equal((await fetch(`${base}/api/catalogos/tipos-documento`, { headers: headers('CAJERO') })).status, 200);
     const invalido = await fetch(`${base}/api/cuentas-por-pagar/10/pagos`, { method: 'POST', headers: headers('ADMIN'), body: '{}' });

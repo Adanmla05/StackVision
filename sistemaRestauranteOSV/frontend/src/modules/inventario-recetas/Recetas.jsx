@@ -155,7 +155,7 @@ export default function Recetas({
     }
 
     if (!token) return (
-        <Alert color="warning" className="m-4">
+        <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning" className="m-4">
             Iniciá sesión para consultar las recetas.
         </Alert>
     );
@@ -166,7 +166,7 @@ export default function Recetas({
         </div>
     );
     if (errorCarga) return (
-        <Alert color="danger" className="m-4">
+        <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger" className="m-4">
             <p>{errorCarga}</p>
             <Button color="primary" onClick={() => setReintento(n => n + 1)}>
                 Reintentar
@@ -196,14 +196,14 @@ export default function Recetas({
                 </CardBody>
             </Card>
 
-            {!productoId && <Alert color="light">Seleccioná un producto para consultar su receta.</Alert>}
+            {!productoId && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="light">Seleccioná un producto para consultar su receta.</Alert>}
 
             {productoId && (
                 <Card>
                     <CardBody>
-                        {error && <Alert color="danger">{error}</Alert>}
-                        {mensaje && <Alert color="success">{mensaje}</Alert>}
-                        {!puedeEditar && <Alert color="info">Tu rol solo permite consultar recetas.</Alert>}
+                        {error && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">{error}</Alert>}
+                        {mensaje && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="success">{mensaje}</Alert>}
+                        {!puedeEditar && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="info">Tu rol solo permite consultar recetas.</Alert>}
                         <Form onSubmit={guardarReceta}>
                             <FormGroup>
                                 <Label for="descripcionReceta">Descripción de la receta</Label>

@@ -7,8 +7,10 @@ const controller = require('./cuentasPorPagar.controller');
 const { validarPagoMiddleware } = require('./cuentasPorPagar.validator');
 const { verifyToken, requireRol } = require('../../../middlewares/auth.middleware');
 
-router.get('/', verifyToken, controller.listar);
-router.get('/:id', verifyToken, controller.obtener);
-router.post('/:id/pagos', verifyToken, validarPagoMiddleware, controller.pagar);
+router.use(verifyToken, requireRol('ADMIN', 'GERENTE', 'BODEGUERO'));
+
+router.get('/', controller.listar);
+router.get('/:id', controller.obtener);
+router.post('/:id/pagos', validarPagoMiddleware, controller.pagar);
 
 module.exports = router;

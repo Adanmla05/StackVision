@@ -71,8 +71,8 @@ export default function Disponibilidad({
         return () => { vigente = false; };
     }, [token, rol, catalogos, productoId, sucursalId, crearServicio, clave]);
 
-    if (!token || !rol) return <Alert color="warning" className="m-4">Iniciá sesión para consultar la disponibilidad.</Alert>;
-    if (errorCarga) return <Alert color="danger" className="m-4">
+    if (!token || !rol) return <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning" className="m-4">Iniciá sesión para consultar la disponibilidad.</Alert>;
+    if (errorCarga) return <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger" className="m-4">
         <p>{errorCarga}</p>
         <Button color="primary" onClick={() => setReintento(n => n + 1)}>Reintentar</Button>
     </Alert>;
@@ -115,9 +115,9 @@ export default function Disponibilidad({
                     </FormGroup></Col>
                 </Row>
             </CardBody></Card>
-            {!producto && <Alert color="light">Seleccioná un producto para consultar su disponibilidad.</Alert>}
+            {!producto && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="light">Seleccioná un producto para consultar su disponibilidad.</Alert>}
             {producto && !actual && <div className="text-center py-4"><Spinner color="success" /><p>Consultando disponibilidad...</p></div>}
-            {producto && actual?.error && <Alert color="danger">
+            {producto && actual?.error && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">
                 <p>{actual.error}</p>
                 <Button color="primary" onClick={() => setReintentoConsulta(n => n + 1)}>Reintentar</Button>
             </Alert>}
@@ -134,7 +134,7 @@ export default function Disponibilidad({
                         <h2 className={resultado.unidades_posibles > 0 ? 'texto-neto' : 'texto-deduccion'}>{resultado.unidades_posibles}</h2>
                     </CardBody></Card></Col>
                 </Row>
-                {Number(resultado.unidades_posibles) === 0 && <Alert color="danger">No hay existencias suficientes.</Alert>}
+                {Number(resultado.unidades_posibles) === 0 && <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger">No hay existencias suficientes.</Alert>}
                 <Card><CardBody>
                     <h5>Detalle de disponibilidad</h5>
                     <p className="text-muted">Existencias necesarias para elaborar o vender una unidad del producto.</p>

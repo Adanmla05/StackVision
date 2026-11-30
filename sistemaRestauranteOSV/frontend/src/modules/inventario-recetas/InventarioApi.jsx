@@ -91,7 +91,7 @@ export default function InventarioApi({
 
     if (!token || !rol) {
         return (
-            <Alert color="warning" className="m-4">
+            <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning" className="m-4">
                 Iniciá sesión para consultar el inventario.
             </Alert>
         );
@@ -99,7 +99,7 @@ export default function InventarioApi({
 
     if (error) {
         return (
-            <Alert color="danger" className="m-4">
+            <Alert transition={{ timeout: 150, unmountOnExit: true }} color="danger" className="m-4">
                 <p>{error}</p>
 
                 <Button

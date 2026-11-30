@@ -45,10 +45,10 @@ test('SQL Server: credito automatico, abonos, restricciones y rollback', {
     const wrapper = mock.method(sequelize, 'transaction', async callback => callback(transaction));
     try {
       const pago = { monto: '13.00', metodo_pago_id: metodo.id, referencia: 'PRUEBA-ABONO' };
-      assert.equal((await service.pagarCuenta(String(cuenta.id), pago)).saldo, '100.00');
+      assert.equal((await service.pagarCuenta(String(cuenta.id), pago)).cuenta.saldo, '100.00');
       await assert.rejects(service.pagarCuenta(String(cuenta.id), { ...pago, monto: '100.01' }), { status: 409 });
       assert.equal(await PagoProveedor.count({ where: { cuenta_id: cuenta.id }, transaction }), 1);
-      assert.equal((await service.pagarCuenta(String(cuenta.id), { ...pago, monto: '100.00' })).estado, 'PAGADA');
+      assert.equal((await service.pagarCuenta(String(cuenta.id), { ...pago, monto: '100.00' })).cuenta.estado, 'PAGADA');
       await assert.rejects(service.pagarCuenta(String(cuenta.id), pago), { status: 409 });
       assert.equal(await PagoProveedor.count({ where: { cuenta_id: cuenta.id }, transaction }), 2);
     } finally { wrapper.mock.restore(); }
