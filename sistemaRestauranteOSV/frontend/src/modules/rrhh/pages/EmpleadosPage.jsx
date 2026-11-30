@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Badge, Button, Card, CardBody, Col, Input, Row, Table } from 'reactstrap';
-import Cargando from '../../../components/common/Cargando';
-import MensajeError from '../../../components/common/MensajeError';
+import Cargando from '../../../components/Cargando';
+import MensajeError from '../../../components/MensajeError';
 import { useApi } from '../../../hooks/useApi';
 import { actualizarEmpleado, listarCatalogos, listarEmpleados } from '../../../services/rrhh.service';
 import { dinero, sumarDinero } from '../../../utils/formato';

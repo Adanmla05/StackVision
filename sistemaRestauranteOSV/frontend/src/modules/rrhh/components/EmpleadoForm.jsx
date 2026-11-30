@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Col, Form, FormGroup, FormText, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Row } from 'reactstrap';
-import MensajeError from '../../../components/common/MensajeError';
+import MensajeError from '../../../components/MensajeError';
 import { actualizarEmpleado, crearEmpleado } from '../../../services/rrhh.service';
 import { dinero, hoyISO } from '../../../utils/formato';
 
