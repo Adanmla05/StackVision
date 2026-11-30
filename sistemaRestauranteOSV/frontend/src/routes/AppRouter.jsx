@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import Layout from '../components/common/Layout';
-import NoEncontrado from '../common/NoEncontrado';
+import Layout from '../components/Layout';
+import NoEncontrado from '../components/NoEncontrado';
 import { rrhhRoutes } from '../modules/rrhh/rrhh.routes';
 
 const rutasModulos = [...rrhhRoutes];
