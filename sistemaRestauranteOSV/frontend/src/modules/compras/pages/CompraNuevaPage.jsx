@@ -78,7 +78,7 @@ export default function CompraNuevaPage() {
 
             {incompletos && (
 
-                <Alert color="warning">
+                <Alert transition={{ timeout: 150, unmountOnExit: true }} color="warning">
 
                     Faltan registros reales en uno o más
                     catálogos. No se puede registrar

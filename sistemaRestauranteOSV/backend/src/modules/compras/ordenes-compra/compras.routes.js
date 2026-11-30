@@ -5,11 +5,13 @@ const router = express.Router();
 
 const comprasController = require('./compras.controller');
 const { validarCompra } = require('./compras.validator');
-const { verifyToken } = require('../../../middlewares/auth.middleware');
+const { verifyToken, requireRol } = require('../../../middlewares/auth.middleware');
 
-router.get('/catalogos', verifyToken, comprasController.obtenerCatalogosCompra);
-router.get('/', verifyToken, comprasController.listarCompras);
-router.get('/:id', verifyToken, comprasController.obtenerCompraPorId);
-router.post('/', verifyToken, validarCompra, comprasController.registrarCompra);
+router.use(verifyToken, requireRol('ADMIN', 'GERENTE', 'BODEGUERO'));
+
+router.get('/catalogos', comprasController.obtenerCatalogosCompra);
+router.get('/', comprasController.listarCompras);
+router.get('/:id', comprasController.obtenerCompraPorId);
+router.post('/', validarCompra, comprasController.registrarCompra);
 
 module.exports = router;

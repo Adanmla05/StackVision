@@ -5,11 +5,14 @@ const router = express.Router();
 
 const proveedoresController = require('./proveedores.controller');
 const { validarProveedor } = require('./proveedores.validator');
-const { verifyToken } = require('../../../middlewares/auth.middleware');
+const { verifyToken, requireRol } = require('../../../middlewares/auth.middleware');
 
-router.get('/', verifyToken, proveedoresController.listarProveedores);
-router.get('/:id', verifyToken, proveedoresController.obtenerProveedorPorId);
-router.post('/', verifyToken, validarProveedor, proveedoresController.crearProveedor);
-router.put('/:id', verifyToken, validarProveedor, proveedoresController.actualizarProveedor);
+router.use(verifyToken, requireRol('ADMIN', 'GERENTE', 'BODEGUERO'));
+
+router.get('/', proveedoresController.listarProveedores);
+router.get('/:id', proveedoresController.obtenerProveedorPorId);
+router.post('/', validarProveedor, proveedoresController.crearProveedor);
+router.put('/:id', validarProveedor, proveedoresController.actualizarProveedor);
+router.delete('/:id', proveedoresController.eliminarProveedor);
 
 module.exports = router;

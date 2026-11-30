@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button, Col, Form, FormGroup, FormText, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Row } from 'reactstrap';
-import MensajeError from '../../../components/common/MensajeError';
+import MensajeError from '../../../components/MensajeError';
 import { actualizarEmpleado, crearEmpleado } from '../../../services/rrhh.service';
-import { dinero, hoyISO } from '../../../utils/formato';
+import { dinero, hoyISO, sumarDiasISO } from '../../../utils/formato';
 
 const CAMPOS_TEXTO = ['nombres', 'apellidos', 'dui', 'nit', 'nup_afp', 'num_isss'];
 
@@ -20,6 +20,8 @@ export default function EmpleadoForm({ empleado, catalogos, sucursalPorDefecto, 
   const [form, setForm] = useState(() => formularioInicial(empleado, sucursalPorDefecto));
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const fechaMin = !empleado ? hoyISO() : undefined;
+  const fechaMax = !empleado ? sumarDiasISO(fechaMin, 30) : undefined;
 
   const cambiar = (e) => {
     const { name, type, value, checked } = e.target;
@@ -36,9 +38,23 @@ export default function EmpleadoForm({ empleado, catalogos, sucursalPorDefecto, 
   const guardar = async (e) => {
     e.preventDefault();
     setError(null);
+    const nombres = form.nombres.trim();
+    const apellidos = form.apellidos.trim();
+    if (!/\p{L}/u.test(nombres) || /\d/.test(nombres)) {
+      setError('Los nombres deben contener solo texto sin números.');
+      return;
+    }
+    if (!/\p{L}/u.test(apellidos) || /\d/.test(apellidos)) {
+      setError('Los apellidos deben contener solo texto sin números.');
+      return;
+    }
+    if (!empleado && (form.fecha_ingreso < fechaMin || form.fecha_ingreso > fechaMax)) {
+      setError(`La fecha de ingreso debe estar entre ${fechaMin} y ${fechaMax}.`);
+      return;
+    }
     const datos = {
-      nombres: form.nombres.trim(),
-      apellidos: form.apellidos.trim(),
+      nombres,
+      apellidos,
       dui: form.dui.trim(),
       nit: form.nit.trim() || null,
       nup_afp: form.nup_afp.trim() || null,
@@ -126,7 +142,7 @@ export default function EmpleadoForm({ empleado, catalogos, sucursalPorDefecto, 
             <Col md={4}>
               <FormGroup className="mb-0">
                 <Label for="fecha_ingreso">Fecha de ingreso</Label>
-                <Input id="fecha_ingreso" name="fecha_ingreso" type="date" required value={form.fecha_ingreso} onChange={cambiar} />
+                <Input id="fecha_ingreso" name="fecha_ingreso" type="date" required min={fechaMin} max={fechaMax} value={form.fecha_ingreso} onChange={cambiar} />
               </FormGroup>
             </Col>
             <Col md={4}>

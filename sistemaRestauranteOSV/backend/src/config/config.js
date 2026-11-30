@@ -1,4 +1,3 @@
-
 // Importa el módulo para trabajar con rutas
 const path = require('path');
 

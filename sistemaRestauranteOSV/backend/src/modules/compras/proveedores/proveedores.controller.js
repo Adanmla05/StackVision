@@ -50,9 +50,22 @@ const actualizarProveedor = async (req, res, next) => {
   }
 };
 
+const eliminarProveedor = async (req, res, next) => {
+  try {
+    const resultado = await proveedoresService.eliminarProveedor(req.params.id);
+    return res.status(200).json(resultado);
+  } catch (error) {
+    if (error.estado && error.estado < 500) {
+      return res.status(error.estado).json({ error: error.message });
+    }
+    return next(error);
+  }
+};
+
 module.exports = {
   listarProveedores,
   obtenerProveedorPorId,
   crearProveedor,
-  actualizarProveedor
+  actualizarProveedor,
+  eliminarProveedor
 };

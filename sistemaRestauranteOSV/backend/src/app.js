@@ -11,6 +11,7 @@ const authRoutes = require('./modules/auntenticacion/auth.routes');
 const ventasRoutes = require('./modules/ventas-cajas/ventas.routes');
 const inventarioRoutes = require('./modules/inventario-recetas/inventario.routes');
 const catalogosRoutes = require('./modules/catalogos/catalogos.routes');
+const rrhhRoutes = require('./modules/rrhh-nomina/rrhh.routes');
 const comprasModuleRoutes = require('./modules/compras');
 
 // Creamos la aplicación de Express.
@@ -33,6 +34,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/ventas', ventasRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/catalogos', catalogosRoutes);
+app.use('/api/rrhh', rrhhRoutes);
 app.use('/api',comprasModuleRoutes)
 
 // Caja pertenece a otro modulo: conectarlo cuando su archivo este disponible.
