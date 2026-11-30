@@ -2,7 +2,8 @@
 'use strict';
 
 // Cargamos las variables de entorno.
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 // Importamos la aplicación Express y la conexión a SQL Server.
 const app = require('./app');

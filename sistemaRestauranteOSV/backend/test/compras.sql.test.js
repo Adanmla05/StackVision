@@ -12,9 +12,9 @@ test('SQL Server: credito automatico, abonos, restricciones y rollback', {
 }, async () => {
   const sequelize = require('../src/config/database');
   const { Compra, Proveedor, Sucursal, CuentaPorPagar, PagoProveedor, MetodoPago } = require('../src/models');
-  const service = require('../src/modules/compras/cuentasPorPagar.service');
-  const { hoyLocal, calcularVencimiento } = require('../src/modules/compras/cuentasPorPagar.validator');
-  require('../src/modules/compras/cuentasPorPagar.hooks');
+  const service = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.service');
+  const { hoyLocal, calcularVencimiento } = require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.validator');
+  require('../src/modules/compras/cuentas-pagar/cuentasPorPagar.hooks');
   let transaction;
   let compraId;
   try {

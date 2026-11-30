@@ -1,0 +1,1 @@
+import {Badge} from 'reactstrap';export default function EstadoCuentaBadge({estado}){const e=String(estado??'').toUpperCase();return <Badge className={`estado-${e.toLowerCase()}`}>{({PENDIENTE:'Pendiente',VENCIDA:'Vencida',PAGADA:'Pagada'})[e]??'Desconocido'}</Badge>;}

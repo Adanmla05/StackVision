@@ -5,6 +5,15 @@ import { Collapse, Container, DropdownItem, DropdownMenu, DropdownToggle, Nav, N
 // Menú principal: cada módulo agrega su grupo de enlaces a este arreglo
 const menus = [
   { titulo: 'RRHH', enlaces: [['Empleados', '/rrhh/empleados'], ['Planillas', '/rrhh/planillas']] },
+  {
+    titulo: 'Compras',
+    enlaces: [
+      ['Resumen', '/compras'],
+      ['Proveedores', '/compras/proveedores'],
+      ['Facturas', '/compras/facturas'],
+      ['Cuentas por pagar', '/compras/cuentas-por-pagar']
+    ]
+  },
 ];
 
 export default function Layout() {
